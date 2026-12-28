@@ -67,22 +67,31 @@
   <div class="scene drive" id="scene"><!--bridge--><input type="range" id="drive" min="0" max="14" value="0" aria-label="Move the bus to another day"></div>
 </div>
 
+<div class="middle">
 <section class="story">
-  <h2>The app says failed. The balance says otherwise.</h2>
-  <div>
-    <p>On Thursday 24 December, this happened to the maker of Pada over ₦5,000. The bank said it was working on it. But how long is fair, and when should you ask again?</p>
-    <p>Push too early and you are told to wait. Push too late and weeks are gone. Pada knows the right day.</p>
-    <p><a class="button" href="/live">See that case today</a></p>
-  </div>
+  <h2>It happened to the person who made Pada.</h2>
+  <p>On Thursday 24 December, ₦5,000 left their account and never arrived. The bank said it was working on it. Ask too early and you are told to wait. Ask too late and weeks are gone. <a href="/live">See that case today</a></p>
 </section>
 
-<section class="road">
-  <h2>Four stops, one at a time</h2>
+<section class="stops">
+  <h2>What Pada does for you</h2>
   <ol>
-    <li><h3>Check</h3><p>Did money really leave your account? If not, there is nothing to chase, and Pada says so.</p></li>
-    <li><h3>Wait</h3><p>Weekends and public holidays don't use up the bank's time. Pada counts only the days that do.</p></li>
-    <li><h3>Push</h3><p>On the right morning, you get one short, polite message with your dates and the rule in it.</p></li>
-    <li><h3>Go higher</h3><p>Still nothing? Pada tells you the day you can go to the regulator, and writes that message too.</p></li>
+    <li>
+      <div><h3>Checks first</h3><p>Did money really leave your account? If not, there is nothing to chase, and Pada says so.</p></div>
+      <div class="show ask" aria-hidden="true"><strong>Did money leave your account?</strong><span>Yes, it's gone</span><span>No</span><span>I'm not sure</span></div>
+    </li>
+    <li>
+      <div><h3>Counts the right days</h3><p>Weekends and public holidays don't use up the bank's time in Nigeria, so Pada skips them.</p></div>
+      <div class="show week" aria-hidden="true"><span class="shut">28<small>Holiday</small></span><span>29<small>Day 1</small></span><span>30<small>Day 2</small></span><span>31<small>Day 3</small></span><span class="shut">1<small>Holiday</small></span><span class="shut">2<small>Closed</small></span><span class="shut">3<small>Closed</small></span><span class="go">4<small>Push</small></span></div>
+    </li>
+    <li>
+      <div><h3>Wakes you on the right morning</h3><p>You get one short, polite message with your dates and the rule in it. You read it and send it yourself.</p></div>
+      <div class="show note-card" aria-hidden="true"><img src="/icon.svg" alt="" width="44" height="44"><span><strong>Today is the day to push</strong>Your message is ready. Tap to read it.</span></div>
+    </li>
+    <li>
+      <div><h3>Takes it higher</h3><p>Still nothing? Pada tells you the day you can go to the regulator, and writes that message too.</p></div>
+      <div class="show memo" aria-hidden="true"><span><small>To</small> cpd@cbn.gov.ng</span><span><small>Subject</small> Unresolved complaint: ₦5,000 failed transfer</span><i></i><i></i><i></i></div>
+    </li>
   </ol>
 </section>
 
@@ -90,34 +99,30 @@
   <div>
     <h2>The bank replied. Now what?</h2>
     <p>Banks often answer without saying anything new. Pick a reply and see what Pada makes of it.</p>
+    <p class="fine">Example replies, read by Pada's real rules for the ₦5,000 case.</p>
+  </div>
+  <div class="chat">
     <div class="bubbles" id="bubbles">
       <button type="button" aria-pressed="true">We are working on it. Kindly bear with us.</button>
       <button type="button" aria-pressed="false">The amount will be reversed within 48 hours.</button>
       <button type="button" aria-pressed="false">Dear customer, your transaction has been reversed.</button>
     </div>
-    <p class="fine">Example replies, read by Pada's real rules for the ₦5,000 case.</p>
-  </div>
-  <p class="means" id="means" aria-live="polite"></p>
-</section>
-
-<section class="calm">
-  <h2>Not today. Come back on Monday.</h2>
-  <div>
-    <p>In one test, six AI agents were told to chase a refund. None of them got it, and one sent 187 messages. <a href="https://tech.yahoo.com/ai/claude/articles/ai-agents-chasing-465-refund-185520435.html">Read about the test</a></p>
-    <p>Pada is built the other way round. Its hardest job is knowing when to send nothing.</p>
+    <p class="means" id="means" aria-live="polite"></p>
   </div>
 </section>
 
 <section class="trust">
-  <h2>Don't trust Pada. Check it.</h2>
-  <div class="pair">
-    <a class="door" href="/proof"><strong>Test the rules yourself</strong><span>Read the official pages, and compare your browser's answer with our server's.</span></a>
-    <a class="door" href="/live"><strong>Read its diary</strong><span>See what Pada did each morning, including the mornings it sent nothing.</span></a>
+  <div>
+    <h2>Don't trust Pada. Check it.</h2>
+    <p>Fixed rules decide every date, not AI. You can read them, test them, and see what Pada did each morning.</p>
+    <p class="links"><a href="/proof">Test the rules yourself</a> <a href="/live#diary">Read its diary</a></p>
   </div>
-  <p class="figure"><strong>₦19.12 billion</strong> went back to bank customers in 2025 after they complained to the Central Bank of Nigeria. That covers every kind of complaint, not only failed transfers. <a href="https://www.vanguardngr.com/2026/07/bank-customers-complaints-rise-11-as-cbn-orders-n19bn-refunds/">Vanguard, quoting the CBN's 2025 report</a></p>
+  <ul>
+    <li><strong>It reads the official rules again every morning</strong><span id="checked">If a rule page changes, Pada holds its reminders until a person has read it.</span></li>
+    <li><strong>It knows when to send nothing</strong><span>In one test, six AI agents chased a refund. None got it, and one sent 187 messages. <a href="https://tech.yahoo.com/ai/claude/articles/ai-agents-chasing-465-refund-185520435.html">Read about the test</a></span></li>
+    <li><strong>Complaining does work</strong><span>₦19.12 billion went back to bank customers in 2025 after they complained to the Central Bank of Nigeria. That covers every kind of complaint. <a href="https://www.vanguardngr.com/2026/07/bank-customers-complaints-rise-11-as-cbn-orders-n19bn-refunds/">Vanguard, quoting the CBN</a></span></li>
+  </ul>
 </section>
+</div>
 
-<section class="last">
-  <h2>Money gone? Start here.</h2>
-  <a class="button" href="/start">Check my transfer</a>
-</section>
+<!--ending-->

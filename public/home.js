@@ -191,3 +191,9 @@ readBubble(bubbles[0]);
 
 // A phone gets a shorter bridge, so every day stays in view.
 fitBridge($("scene"), frames, frames[0].day, () => at);
+
+fetch("/api/diary").then((r) => r.json()).then(({ sources }) => {
+  if (!sources.length) return;
+  const day = longDate(sources.map((s) => s.day).sort()[0]).slice(0, -5);
+  if (sources.every((s) => s.state === "same")) $("checked").textContent = `Last read on ${day}: same words. If a page changes, Pada holds its reminders until a person has read it.`;
+}).catch(() => {}); // the sentence already there is still true

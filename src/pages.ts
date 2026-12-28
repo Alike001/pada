@@ -23,10 +23,19 @@ const MENU = [["/live", "At work"], ["/proof", "Proof"], ["/questions", "Questio
 /** The maker's own case. The home page plays these two weeks. */
 export const REAL = { country: "NG", sentOn: "2026-12-24", complainedOn: "2026-12-24" } as const;
 
+/** The page ends where the journey does: morning, and the bus across the bridge. */
+const ENDING = `<section class="last">
+  <h2>Money gone? Start here.</h2>
+  <a class="button" href="/start">Check my transfer</a>
+  <div class="scene arrived">${bridge(play(REAL, REAL.sentOn, 15), REAL.sentOn).replaceAll('id="dawn"', 'id="morning"').replaceAll("#dawn", "#morning")}</div>
+</section>
+`;
+
 export function renderPage(path: string): string {
   const page = PAGES[path]!;
   const body = readFileSync(new URL(`../public/pages/${page.file}.html`, import.meta.url), "utf8")
-    .replace("<!--bridge-->", () => bridge(play(REAL, REAL.sentOn, 15), REAL.sentOn));
+    .replace("<!--bridge-->", () => bridge(play(REAL, REAL.sentOn, 15), REAL.sentOn))
+    .replace("<!--ending-->", () => ENDING);
   const menu = MENU.map(([href, name]) => `<a href="${href}"${href === path ? ' aria-current="page"' : ""}>${name}</a>`).join("\n      ");
   return `<!doctype html>
 <html lang="en">
