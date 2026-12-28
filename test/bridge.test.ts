@@ -53,6 +53,6 @@ test("snow and lights belong to the holidays, 15 December to 6 January", () => {
   for (const day of ["2026-12-15", "2026-12-31", "2027-01-01", "2027-01-06"]) assert.equal(isHoliday(day), true, day);
   for (const day of ["2026-12-14", "2027-01-07", "2026-06-10"]) assert.equal(isHoliday(day), false, day);
 });
-test("roofs, palms and the bus carry snow that can be switched off", () => {
+test("roofs, palms and the bus carry snow in season", () => {
   assert.ok(count(bridge(countedDays(told, "2026-12-28"), "2026-12-28"), /class="cap"/g) > 10);
 });

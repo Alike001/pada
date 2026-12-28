@@ -20,10 +20,10 @@ function loadSite(): Map<string, { type: string; body: Buffer | string }> {
   const site = new Map<string, { type: string; body: Buffer | string }>();
   for (const path of Object.keys(PAGES)) site.set(path, { type: "text/html; charset=utf-8", body: renderPage(path) });
   site.set("/style.css", { type: "text/css; charset=utf-8", body: read("../public/style.css") });
-  for (const script of ["home", "start", "live", "proof", "case", "result", "proofs", "mine", "snow", "notes"]) site.set(`/${script}.js`, { type: JS, body: read(`../public/${script}.js`) });
+  for (const script of ["home", "start", "live", "proof", "case", "result", "proofs", "mine", "snow", "notes", "days"]) site.set(`/${script}.js`, { type: JS, body: read(`../public/${script}.js`) });
   for (const photo of ["waiting", "guessing", "asking", "happy"]) site.set(`/photos/${photo}.webp`, { type: "image/webp", body: read(`../public/photos/${photo}.webp`) });
   site.set("/icon.svg", { type: "image/svg+xml", body: read("../public/icon.svg") });
-  for (const font of ["body", "body-bold", "body-ext", "body-ext-bold", "head", "head-ext", "danfo"]) {
+  for (const font of ["body", "body-bold", "body-ext", "body-ext-bold", "sign", "danfo"]) {
     site.set(`/fonts/${font}.woff2`, { type: "font/woff2", body: read(`../public/fonts/${font}.woff2`) });
   }
   // The browser runs the same rule files the server does, so anyone can check them.

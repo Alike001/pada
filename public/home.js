@@ -1,6 +1,7 @@
 import { ahead, todayIn } from "/rules/check.ts";
 import { answer, longDate, play, weekday } from "/rules/explain.ts";
 import { explainReply, readReply } from "/rules/reply.ts";
+import "/days.js";
 import { $, el, fitBridge, moveBus, verdict } from "/result.js";
 
 const REAL = { country: "NG", sentOn: "2026-12-24", complainedOn: "2026-12-24", amount: 5000 };

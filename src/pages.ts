@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
-import { bridge } from "./bridge.ts";
-import { play } from "./explain.ts";
+import { bridge, DANFO } from "./bridge.ts";
+import { RULES } from "./rules.ts";
+import { ahead } from "./check.ts";
+import { longDate, play } from "./explain.ts";
 
 type Page = { title: string; description: string; file: string; script?: string; private?: true };
 
@@ -21,27 +23,32 @@ export const PAGES: Record<string, Page> = {
 const MENU = [["/live", "At work"], ["/proof", "Proof"], ["/questions", "Questions"]] as const;
 
 /** The maker's own case. The home page plays these two weeks. */
-export const REAL = { country: "NG", sentOn: "2026-12-24", complainedOn: "2026-12-24" } as const;
+export const REAL = { country: "NG", sentOn: "2026-12-24", complainedOn: "2026-12-24", amount: 5000 } as const;
 
-/** Pada's name, standing where the city was, with snow on every ledge. */
-const NAME = ["snow-cap", "letters"].map((part) => `<text class="${part}" x="750" y="${part === "letters" ? 212 : 198}" textLength="1240" lengthAdjust="spacingAndGlyphs">PADA</text>`).join("");
+const plain = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
 
-/** The page ends where the journey does: the new year, and the bus across the bridge. */
-const ENDING = `<section class="last snowy">
-  <h2>Money gone? Start here.</h2>
-  <a class="button" href="/start">Check my transfer</a>
-  <div class="scene arrived night">${bridge(play(REAL, REAL.sentOn, 15), REAL.sentOn)
-    .replaceAll('id="dawn"', 'id="morning"').replaceAll("#dawn", "#morning")
-    .replace('viewBox="0 0 1500 350"', 'viewBox="0 -300 1500 650"')
-    .replace('<g class="pillars">', `<g class="wordmark">${NAME}</g><g class="pillars">`)}</div>
-</section>
-`;
+/** The message Pada really writes on the last calendar page. */
+function letter(): string {
+  const { subject, body } = ahead(REAL, REAL.sentOn).find((s) => s.action === "push")!.message;
+  return plain(`${subject}\n\n${body}`);
+}
+
+/** The rules Pada reads again each morning, in its own rulebook's words. */
+const rulebook = () => Object.entries(RULES).filter(([id]) => id.startsWith("ng"))
+  .map(([, r]) => `<p><strong>${plain(r.says)}</strong><small>${plain(r.source)}. Read by us on ${longDate(r.checkedOn)}.</small></p>`).join("");
+
+/** The same bridge at midnight on New Year's Eve. */
+const midnight = () => bridge(play(REAL, REAL.sentOn, 15), "2027-01-01", 760)
+  .replace("<svg ", '<svg preserveAspectRatio="xMidYMid slice" ').replaceAll('id="dawn"', 'id="late"').replaceAll("#dawn", "#late");
 
 export function renderPage(path: string): string {
   const page = PAGES[path]!;
   const body = readFileSync(new URL(`../public/pages/${page.file}.html`, import.meta.url), "utf8")
     .replace("<!--bridge-->", () => bridge(play(REAL, REAL.sentOn, 15), REAL.sentOn))
-    .replace("<!--ending-->", () => ENDING);
+    .replace("<!--bus-->", DANFO)
+    .replace("<!--rules-->", rulebook)
+    .replace("<!--midnight-->", midnight)
+    .replace("<!--letter-->", letter);
   const menu = MENU.map(([href, name]) => `<a href="${href}"${href === path ? ' aria-current="page"' : ""}>${name}</a>`).join("\n      ");
   return `<!doctype html>
 <html lang="en">
@@ -50,19 +57,18 @@ export function renderPage(path: string): string {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${page.title}</title>
 <meta name="description" content="${page.description}">${page.private ? '\n<meta name="robots" content="noindex">' : ""}
-<meta name="theme-color" content="#c3d6ff">
+<meta name="theme-color" content="#ffc52e">
 <link rel="icon" href="/icon.svg">
-<link rel="preload" href="/fonts/head.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/sign.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body class="page-${page.file}">
 <a class="skip" href="#main">Skip to the page</a>
 <header class="bar">
-  <a class="name" href="/"><img src="/icon.svg" alt="" width="38" height="38">Pada</a>
+  <a class="name" href="/">Pada</a>
   <nav aria-label="Main">
       ${menu}
   </nav>
-  <button class="snow-switch" id="snow" type="button" role="switch" aria-checked="false" hidden><span>Let it snow</span><i></i></button>
   <a class="button small" id="my-case" href="/start">Check my transfer</a>
 </header>
 <main id="main"${path === "/start" ? ' class="snowy"' : ""}>

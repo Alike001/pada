@@ -53,7 +53,9 @@ function scenery(width: number): { behind: string; canoe: string } {
   };
 }
 
-const BUS = `<g class="bus"><g transform="translate(-76 0)"><path class="yellow" d="M22 158h92q12 0 17 12l9 20q3 6 3 12v8H12v-40q0-12 10-12z"/><path class="cap" d="M20 160q-2-9 9-9 8-6 18-2 12-6 24-1 12-5 22 0 12-3 18 3 8 1 10 9z"/><path class="stripe" d="M12 190h130l1 8H12zM12 202h131v3H12z"/><path class="glass" d="M22 165h20v18H20v-13q0-5 2-5zM47 165h22v18H47zM74 165h22v18H74zM101 165h12q7 0 10 7l5 11h-27z"/><circle class="lamp" cx="139" cy="200" r="4"/><g class="wheel"><circle cx="40" cy="210" r="10"/><circle cx="114" cy="210" r="10"/></g><g class="hub"><circle cx="40" cy="210" r="4"/><circle cx="114" cy="210" r="4"/></g></g></g>`;
+/** The danfo by itself, for anywhere else it drives. */
+export const DANFO = `<path class="yellow" d="M22 158h92q12 0 17 12l9 20q3 6 3 12v8H12v-40q0-12 10-12z"/><path class="cap" d="M20 160q-2-9 9-9 8-6 18-2 12-6 24-1 12-5 22 0 12-3 18 3 8 1 10 9z"/><path class="stripe" d="M12 190h130l1 8H12zM12 202h131v3H12z"/><path class="glass" d="M22 165h20v18H20v-13q0-5 2-5zM47 165h22v18H47zM74 165h22v18H74zM101 165h12q7 0 10 7l5 11h-27z"/><circle class="lamp" cx="139" cy="200" r="4"/><g class="wheel"><circle cx="40" cy="210" r="10"/><circle cx="114" cy="210" r="10"/></g><g class="hub"><circle cx="40" cy="210" r="4"/><circle cx="114" cy="210" r="4"/></g>`;
+const BUS = `<g class="bus"><g transform="translate(-76 0)">${DANFO}</g></g>`;
 
 export const isHoliday = (day: Day) => day.slice(5) >= "12-15" || day.slice(5) <= "01-06";
 

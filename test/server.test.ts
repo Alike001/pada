@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import type { AddressInfo } from "node:net";
+import { play, weekday } from "../src/explain.ts";
 import { app } from "../src/server.ts";
 import { openStore } from "../src/store.ts";
 
@@ -154,12 +155,23 @@ test("nothing on the site tells people to push their bank", async () => {
     assert.doesNotMatch(words, /\bpush/i, path);
   }
 });
-test("every page has a snow switch, and photos are credited in the README instead of on the page", async () => {
-  for (const path of ["/", "/start", "/live", "/proof", "/questions", "/case"]) assert.match(await (await fetch(base + path)).text(), /id="snow"[^>]*role="switch"/, path);
+test("photos are credited in the README instead of on the page", async () => {
   const home = await (await fetch(base + "/")).text();
   assert.doesNotMatch(home, /unsplash/i);
   const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
   const photos = [...home.matchAll(/src="\/photos\/([\w-]+)\.webp"/g)].map((m) => m[1]!);
   assert.equal(photos.length, 4);
   for (const photo of photos) assert.ok(readme.includes(`${photo}.webp`), photo);
+});
+test("every calendar page on the home page agrees with Pada's real rules", async () => {
+  const home = await (await fetch(base + "/")).text();
+  const real = play({ country: "NG", sentOn: "2026-12-24", complainedOn: "2026-12-24" }, "2026-12-24", 15);
+  const leaves = [...home.matchAll(/class="leaf" data-day="([\d-]+)" data-kind="(\w+)"[\s\S]*?class="leaf-number">(\d+)<[\s\S]*?class="leaf-weekday">(\w+)</g)];
+  assert.deepEqual(leaves.map((l) => l[1]), ["2026-12-24", "2026-12-25", "2026-12-28", "2026-12-29", "2027-01-01", "2027-01-04"]);
+  for (const [, day, kind, number, name] of leaves) {
+    assert.equal(real.find((f) => f.day === day)!.kind, kind, day);
+    assert.equal(Number(number), Number(day!.slice(8)));
+    assert.equal(name, weekday(day!));
+  }
+  assert.match(home, /data-kind="act"[\s\S]*3 working days/, "the last page shows the real message");
 });
