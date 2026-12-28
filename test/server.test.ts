@@ -175,3 +175,13 @@ test("every calendar page on the home page agrees with Pada's real rules", async
   }
   assert.match(home, /data-kind="act"[\s\S]*3 working days/, "the last page shows the real message");
 });
+
+test("the home page says why it matters, what a case does, and names only the services Pada uses", async () => {
+  const home = await (await fetch(base + "/")).text();
+  const part = (name: string) => home.match(new RegExp(`<section class="${name}[\\s\\S]*?</section>`))?.[0] ?? "";
+  assert.match(part("why"), /23,129[\s\S]*href="https:/, "each number has its source beside it");
+  assert.match(part("why"), /not only failed transfers/, "and says what it doesn't count");
+  for (const job of ["days", "reply", "call", "proof"]) assert.match(part("does"), new RegExp(job, "i"));
+  const crew = [...part("crew").matchAll(/<h3>([^<]+)<\/h3>/g)].map((m) => m[1]);
+  assert.deepEqual(crew, ["Fly.io Sprite", "AgentMail", "Box", "Deepgram"]);
+});

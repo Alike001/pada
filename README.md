@@ -47,6 +47,7 @@ On the home page you can feel the problem first: press Send on the pretend phone
 | To remember each case | SQLite on the Sprite's own disk, kept outside the release |
 | To send and read email without holding a key | The AgentMail connector adds the key |
 | Somewhere safe for proof pictures | The Box connector stores files that were locked in the browser |
+| To write down what the bank said on a call | The Deepgram connector turns speech into words. Pada never keeps the recording |
 | A page anyone can open | The Sprite's own URL, which wakes it on a visit |
 
 ## Ask Pada from another agent
