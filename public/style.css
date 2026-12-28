@@ -443,7 +443,7 @@ section.last > .scene { max-width: none; margin: 1rem calc(-1 * var(--edge)) 0; 
 .proofs .acts { display: flex; gap: .9rem; flex: none; position: relative; }
 .proofs input:focus-visible + label { outline: 3px solid var(--marigold); outline-offset: 2px; }
 #proofs[inert] { opacity: .65; }
-#viewer { border: 0; border-radius: 1rem; padding: 1rem; max-width: min(94vw, 46rem); max-height: 92vh; }
+#viewer { margin: auto; border: 0; border-radius: 1rem; padding: 1rem; max-width: min(94vw, 46rem); max-height: 92vh; }
 #viewer::backdrop { background: #10154acc; }
 #viewer canvas { display: block; max-width: 100%; margin-top: 1rem; border-radius: .5rem; }
 .card h2 + p { margin-top: .5rem; }
