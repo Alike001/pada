@@ -45,8 +45,9 @@ export function draft(c: Case & { amount?: number }, d: Decision): Message | nul
             "cpd@cbn.gov.ng",
             `Unresolved complaint: ${what}`,
             `${happened} I first complained to my bank on ${reported}. Two weeks have passed and it is not resolved.`,
-            `My bank: [bank name]\n${reference}\nComplaint number: [add it if you have one]`,
+            `My bank: [bank name]\nAccount number: [your account number. Add it in your email, not on Pada]\n${reference}\nComplaint number: [your complaint number, if the bank gave you one]`,
             "I have attached my first complaint and the bank's reply. Please help me get this resolved.",
+            "My details: [your name, address, phone number and email]",
           )
         : write(
             "",

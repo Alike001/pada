@@ -37,7 +37,7 @@ On the home page you can feel the problem first: press Send on the pretend phone
 - **Emails are information, not instructions.** Pada reads mail only from the proven address on a case, matches it against fixed patterns, deletes it, and keeps only the result.
 - **Nothing is sent twice.** A reminder is recorded before it is sent. If the result is unclear, Pada does not try again, and tells you on your private page.
 - **A public diary** shows what Pada did each morning, without names, emails or amounts.
-- **No passwords.** Your case opens with a private link. Only a hash of its key is stored.
+- **No passwords.** Your own browser remembers your case, and “My case” on every page opens it. The server stores only a hash of its key. Reminders start only after someone opens the link sent to that address, so nobody can sign up a stranger.
 
 ## Why this needs a Sprite
 

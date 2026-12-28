@@ -2,6 +2,7 @@ import { check, todayIn } from "/rules/check.ts";
 import { addDays } from "/rules/calendar.ts";
 import { longDate, weekday } from "/rules/explain.ts";
 import { $, drawBridge, el, renderResult, replyBox } from "/result.js";
+import { keep } from "/mine.js";
 
 const form = $("form");
 const steps = [...form.querySelectorAll("[data-step]")];
@@ -132,7 +133,6 @@ function offerWatch(input, r) {
   const useful = canWatch && r.action !== "none";
   $("watch").hidden = !useful;
   $("watch-form").hidden = false;
-  $("watch-done").hidden = true;
   $("watch-error").hidden = true;
 }
 $("watch-form").addEventListener("submit", async (event) => {
@@ -140,7 +140,7 @@ $("watch-form").addEventListener("submit", async (event) => {
   const button = $("watch-form").querySelector("button");
   const fail = (text) => { $("watch-error").textContent = text; $("watch-error").hidden = false; };
   button.disabled = true;
-  button.textContent = "Sending the link";
+  button.textContent = "Opening your case";
   $("watch-error").hidden = true;
   try {
     const response = await fetch("/api/cases", {
@@ -148,15 +148,17 @@ $("watch-form").addEventListener("submit", async (event) => {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ ...handing, email: $("email").value }),
     });
+    const reply = await response.json();
     if (response.ok) {
-      $("watch-form").hidden = true;
-      $("watch-done").hidden = false;
-    } else fail((await response.json()).error);
+      const kept = keep({ key: reply.key, country: handing.country, sentOn: handing.sent, amount: Number(handing.amount) || undefined });
+      return void location.assign(kept ? "/case" : `/case#case=${reply.key}`);
+    }
+    fail(reply.error);
   } catch {
     fail("Pada couldn't be reached. Check your connection and try again.");
   }
   button.disabled = false;
-  button.textContent = "Email me my link";
+  button.textContent = "Start watching";
 });
 fetch("/api/diary").then((r) => r.json()).then((reply) => { canWatch = reply.canWatch; }).catch(() => {});
 show(0, false);

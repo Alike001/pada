@@ -18,7 +18,7 @@ const later = (ms, run) => timers.push(setTimeout(run, ms));
 const quiet = () => { timers.forEach(clearTimeout); timers = []; };
 const screen = (name) => { phone.dataset.screen = name; };
 const buzz = (pattern) => {
-  navigator.vibrate?.(pattern);
+  if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(pattern);
   if (!calm) phone.animate([0, -5, 5, -4, 4, 0].map((x) => ({ transform: `translateX(${x}px)` })), 380);
 };
 
@@ -142,6 +142,19 @@ function send() {
 }
 
 $("send").addEventListener("click", send);
+
+/* The story starts by itself once the phone is in view, unless the visitor has already touched something. */
+if (!calm) {
+  let waiting;
+  const watcher = new IntersectionObserver(([seen]) => {
+    clearTimeout(waiting);
+    if (seen.isIntersecting) waiting = setTimeout(() => { stop(); send(); }, 3000);
+  }, { threshold: 0.7 });
+  const stop = () => { clearTimeout(waiting); watcher.disconnect(); ["pointerdown", "keydown"].forEach((e) => removeEventListener(e, touched)); };
+  const touched = (event) => { if (event.target.closest?.(".hero, #scene, a, button")) stop(); };
+  ["pointerdown", "keydown"].forEach((e) => addEventListener(e, touched));
+  watcher.observe(phone);
+}
 $("play").addEventListener("click", () => {
   if (timers.length && $("play").textContent === "Pause") {
     quiet();

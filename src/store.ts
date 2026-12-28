@@ -21,7 +21,7 @@ const SCHEMA = `
   CREATE TABLE IF NOT EXISTS cases (
     id TEXT PRIMARY KEY, country TEXT NOT NULL, sent_on TEXT NOT NULL, amount REAL, email TEXT NOT NULL,
     complained_on TEXT, pushed_on TEXT, escalated_on TEXT, refunded_on TEXT,
-    created_at INTEGER NOT NULL, confirmed_at INTEGER
+    created_at INTEGER NOT NULL, confirmed_at INTEGER, code_hash TEXT
   ) STRICT;
   CREATE TABLE IF NOT EXISTS notices (
     case_id TEXT NOT NULL REFERENCES cases(id) ON DELETE CASCADE,
@@ -49,6 +49,8 @@ export function openStore(path: string) {
   // The website and the morning run are separate processes that share this file.
   db.exec("PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000; PRAGMA foreign_keys = ON; PRAGMA secure_delete = ON;");
   db.exec(SCHEMA);
+  // Files made before email codes don't have this column yet.
+  if (!db.prepare("SELECT 1 FROM pragma_table_info('cases') WHERE name = 'code_hash'").get()) db.exec("ALTER TABLE cases ADD COLUMN code_hash TEXT");
 
   const watched = (row: any): Watched => ({
     id: row.id,
@@ -64,12 +66,17 @@ export function openStore(path: string) {
   });
 
   return {
-    /** Saves a case and returns its private key, which is never stored. */
-    create(c: NewCase, now: Date): string {
+    /** Saves a case and returns its private key, which is never stored. The code goes only to the email address. */
+    create(c: NewCase, now: Date, code?: string): string {
       const key = randomBytes(32).toString("base64url");
-      db.prepare("INSERT INTO cases (id, country, sent_on, amount, email, complained_on, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
-        .run(hash(key), c.country, c.sentOn, c.amount ?? null, c.email, c.complainedOn ?? null, now.getTime());
+      db.prepare("INSERT INTO cases (id, country, sent_on, amount, email, complained_on, created_at, code_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+        .run(hash(key), c.country, c.sentOn, c.amount ?? null, c.email, c.complainedOn ?? null, now.getTime(), code ? hash(code) : null);
       return key;
+    },
+    /** Did this come from the link in the email? Links sent before there were codes count. */
+    proves(key: string, code: string): boolean {
+      const row = db.prepare("SELECT code_hash FROM cases WHERE id = ?").get(hash(key));
+      return Boolean(row) && (row!.code_hash === null || row!.code_hash === hash(code));
     },
     confirm(key: string, now: Date): boolean {
       return db.prepare("UPDATE cases SET confirmed_at = coalesce(confirmed_at, ?) WHERE id = ?").run(now.getTime(), hash(key)).changes === 1;

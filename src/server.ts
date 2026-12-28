@@ -18,7 +18,7 @@ function loadSite(): Map<string, { type: string; body: Buffer | string }> {
   const site = new Map<string, { type: string; body: Buffer | string }>();
   for (const path of Object.keys(PAGES)) site.set(path, { type: "text/html; charset=utf-8", body: renderPage(path) });
   site.set("/style.css", { type: "text/css; charset=utf-8", body: read("../public/style.css") });
-  for (const script of ["home", "start", "live", "proof", "case", "result", "proofs"]) site.set(`/${script}.js`, { type: JS, body: read(`../public/${script}.js`) });
+  for (const script of ["home", "start", "live", "proof", "case", "result", "proofs", "mine"]) site.set(`/${script}.js`, { type: JS, body: read(`../public/${script}.js`) });
   site.set("/icon.svg", { type: "image/svg+xml", body: read("../public/icon.svg") });
   for (const font of ["body", "body-bold", "body-ext", "body-ext-bold", "numerals"]) {
     site.set(`/fonts/${font}.woff2`, { type: "font/woff2", body: read(`../public/fonts/${font}.woff2`) });
@@ -112,7 +112,7 @@ export function app({ now, store, send, site: home, address, inbox, vault }: App
 
   /** What the person sees about their own case. */
   const show = (key: string, c: Watched) => {
-    const { id, email, confirmed, ...facts } = c;
+    const { id, email, ...facts } = c;
     const heard = store.events(key).map(({ day, what }) => ({ day, what, means: explainReply(what, c, todayIn(c.country, now())) }));
     return { ...view(c, todayIn(c.country, now())), ...facts, email: hideEmail(email), notices: store.notices(key), proofs: store.proofs(key), heard, forwardTo: address };
   };
@@ -144,8 +144,9 @@ export function app({ now, store, send, site: home, address, inbox, vault }: App
   async function change(path: string, req: IncomingMessage, res: ServerResponse) {
     const body = await readJson(req);
     if (path === "/api/cases") {
+      let key: string;
       try {
-        await invite(store, send, onlyText(body), now(), home);
+        key = await invite(store, send, onlyText(body), now(), home);
       } catch (error) {
         const { message, name } = error as Error;
         // Reasons about the person's own answers are safe to show. Mail trouble is not theirs to fix.
@@ -153,11 +154,13 @@ export function app({ now, store, send, site: home, address, inbox, vault }: App
         console.error("invite failed:", name);
         throw new HttpError(502, "The email could not be sent. Try again in a few minutes.");
       }
-      return json(res, 202, { sent: true });
+      return json(res, 202, { key });
     }
 
     const { key, found } = findCase(req);
-    if (path === "/api/case/open") store.confirm(key, now());
+    if (path === "/api/case/open") {
+      if (store.proves(key, typeof body.yes === "string" ? body.yes : "")) store.confirm(key, now());
+    }
     else if (path === "/api/case/mail") await checkMail();
     else if (path === "/api/case/did") {
       const what = body.what as Milestone;

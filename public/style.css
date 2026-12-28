@@ -450,3 +450,11 @@ section.last > .scene { max-width: none; margin: 1rem calc(-1 * var(--edge)) 0; 
 .proofs + .button { margin-top: .4rem; }
 .said:not(:empty) { margin-top: 1rem; font-weight: 700; }
 #proofs > .fine { margin-top: 1rem; }
+
+/* Finding a case again */
+.none { max-width: calc(44rem + 2 * var(--edge)); margin: 0 auto; padding: clamp(3rem, 9vw, 7rem) var(--edge); }
+.none p { margin: 1rem 0; }
+.none .choices { margin-top: 1.4rem; }
+.watch .again { margin: 1.1rem 0 .8rem; }
+.todo { background: var(--marigold); padding: 1rem var(--edge); }
+.todo p { max-width: 72rem; margin: 0 auto; }

@@ -1,10 +1,12 @@
 import { daysBetween } from "/rules/calendar.ts";
 import { shortDate } from "/rules/explain.ts";
 import { $, celebrate, drawBridge, el, renderResult } from "/result.js";
+import { drop, keep, mine, pointHome } from "/mine.js";
 import { renderProofs } from "/proofs.js";
 
 // The key stays after the # in the link, which browsers never send to a server on their own.
-const key = new URLSearchParams(location.hash.slice(1)).get("case") ?? "";
+const link = new URLSearchParams(location.hash.slice(1));
+let key = link.get("case") ?? "";
 const SENT = { complain: "complained", push: "pushed", escalate: "escalated" };
 let latest;
 let last;
@@ -18,6 +20,7 @@ async function ask(path, body = {}) {
       body: JSON.stringify(body),
     });
     const reply = await response.json();
+    if (response.status === 404) { drop(key); pointHome(); }
     if (!response.ok) throw new Error(reply.error);
     return reply;
   } catch (error) {
@@ -33,9 +36,12 @@ function show(c) {
   $("case").hidden = false;
   const unclear = c.notices.some((n) => n.state !== "sent");
   const back = Boolean(c.refundedOn);
-  $("watching").dataset.resting = back;
-  $("state").textContent = back ? "Pada has stopped watching" : "Pada is watching";
-  $("status").textContent = back ? "It will forget this case in 30 days, or now if you delete it." : `It will email ${c.email} when there is something to do.${unclear ? " One email may not have reached you, so check here too." : ""}`;
+  const asleep = !back && !c.confirmed;
+  $("watching").dataset.resting = back || asleep;
+  $("state").textContent = back ? "Pada has stopped watching" : asleep ? "Pada can't email you yet" : "Pada is watching";
+  $("status").textContent = back ? "It will forget this case in 30 days, or now if you delete it." : asleep ? "It starts watching once you tap the link in your email." : `It will email ${c.email} when there is something to do.${unclear ? " One email may not have reached you, so check here too." : ""}`;
+  $("todo").hidden = !asleep;
+  $("todo-text").textContent = `Open the email we sent to ${c.email} and tap the link, so Pada can tell you when it's time. Check spam too. If you don't, this case is forgotten in 2 days.`;
   countdown();
   $("scene").hidden = !c.days.length;
   if (c.days.length) drawBridge($("scene"), c.days, c.today, c.country);
@@ -60,7 +66,7 @@ function show(c) {
 
 /** Pada wakes at 8:00 in Lagos, which is 7:00 UTC all year. */
 function countdown() {
-  if (!latest || latest.refundedOn) return void ($("look").textContent = "");
+  if (!latest || latest.refundedOn || !latest.confirmed) return void ($("look").textContent = "");
   const next = new Date();
   next.setUTCHours(7, 0, 0, 0);
   if (next <= new Date()) next.setUTCDate(next.getUTCDate() + 1);
@@ -89,18 +95,61 @@ $("undo").addEventListener("click", async () => {
 });
 $("delete").addEventListener("click", async () => {
   if (!(await ask("/api/case/delete"))) return;
-  $("case").hidden = true;
-  $("loading").textContent = "Your case is deleted.";
-  $("loading").hidden = false;
+  leave("Your case is deleted.");
 });
 
-show(await ask("/api/case/open"));
+function leave(words) {
+  drop(key);
+  key = "";
+  pointHome();
+  $("case").hidden = true;
+  $("loading").textContent = words;
+  $("loading").hidden = false;
+  scrollTo(0, 0);
+}
+$("forget").addEventListener("click", () => leave("This device has forgotten your case. The link in your email still opens it."));
+$("copy").addEventListener("click", async () => {
+  await navigator.clipboard.writeText(`${location.origin}/case#case=${key}`);
+  $("copy").textContent = "Copied. Keep it private";
+});
+
+async function start() {
+  const c = await ask("/api/case/open", { yes: link.get("yes") ?? "" });
+  if (c) {
+    const kept = keep({ key, country: c.country, sentOn: c.sentOn, amount: c.amount });
+    $("again").hidden = !kept;
+    if (kept) history.replaceState(null, "", "/case"); // the key doesn't stay in the address bar
+    pointHome();
+  }
+  show(c);
+}
+addEventListener("hashchange", () => location.reload());
+
+const cases = mine();
+if (!key && cases.length === 1) key = cases[0].key;
+if (key) await start();
+else {
+  $("loading").hidden = true;
+  $(cases.length ? "which" : "none").hidden = false;
+  $("choices").replaceChildren(...cases.map((c) => {
+    const button = el("button", { type: "button", textContent: `${c.amount ? `${c.country === "NG" ? "₦" : "₹"}${c.amount.toLocaleString("en")}, ` : ""}${shortDate(c.sentOn)}` });
+    button.addEventListener("click", () => { key = c.key; $("which").hidden = true; start(); });
+    return button;
+  }));
+}
 
 /* While the page is open, look for a forwarded reply now and then. Redraw only when one arrives. */
 let looks = 0;
 async function lookForMail() {
   if (++looks > 40) return;
-  if (latest?.forwardTo && !latest.refundedOn && !document.hidden && !$("case").hidden) {
+  if (key && latest && !latest.confirmed && !document.hidden) {
+    // The email may be opened in another app, so this page finds out by itself.
+    try {
+      const response = await fetch("/api/case/open", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${key}` }, body: "{}" });
+      const c = response.ok && (await response.json());
+      if (c?.confirmed) show(c);
+    } catch {}
+  } else if (key && latest?.forwardTo && !latest.refundedOn && !document.hidden && !$("case").hidden) {
     try {
       const response = await fetch("/api/case/mail", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${key}` }, body: "{}" });
       const c = response.ok && (await response.json());

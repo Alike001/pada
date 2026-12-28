@@ -119,3 +119,26 @@ test("the stored file never holds the private link", async () => {
   const key = await start();
   assert.ok(!JSON.stringify(store.dump()).includes(key));
 });
+test("starting a case gives back its key, and the file never holds the email code either", async () => {
+  const { store, outbox, send } = setup();
+  const key = await invite(store, send, told, at("2026-12-28"), SITE);
+  const code = outbox[0]!.text.match(/&yes=([\w-]+)/)![1]!;
+  assert.ok(store.find(key));
+  assert.equal(store.proves(key, "guess"), false);
+  assert.equal(store.proves(key, code), true);
+  assert.ok(!JSON.stringify(store.dump()).includes(code));
+});
+test("a store from before email codes still opens, and its old links still work", async () => {
+  const { mkdtempSync } = await import("node:fs");
+  const { DatabaseSync } = await import("node:sqlite");
+  const { createHash } = await import("node:crypto");
+  const path = `${mkdtempSync(`${(await import("node:os")).tmpdir()}/pada-`)}/old.db`;
+  const old = new DatabaseSync(path);
+  old.exec("CREATE TABLE cases (id TEXT PRIMARY KEY, country TEXT NOT NULL, sent_on TEXT NOT NULL, amount REAL, email TEXT NOT NULL, complained_on TEXT, pushed_on TEXT, escalated_on TEXT, refunded_on TEXT, created_at INTEGER NOT NULL, confirmed_at INTEGER) STRICT");
+  old.prepare("INSERT INTO cases (id, country, sent_on, email, created_at) VALUES (?, 'NG', '2026-12-24', 'ada@example.com', 1)").run(createHash("sha256").update("old-key").digest("hex"));
+  old.close();
+  const store = openStore(path);
+  assert.equal(store.proves("old-key", ""), true);
+  assert.equal(store.find("old-key")!.confirmed, false);
+  store.close();
+});

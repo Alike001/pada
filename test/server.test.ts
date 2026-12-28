@@ -48,8 +48,9 @@ test("the page may only load what Pada itself serves", async () => {
 });
 
 test("a case goes from form, to email link, to private page, to deleted", async () => {
-  assert.equal((await post("/api/cases", told)).status, 202);
-  const key = outbox.at(-1)!.text.match(/#case=([\w-]+)/)![1]!;
+  const started = await post("/api/cases", told);
+  assert.equal(started.status, 202);
+  const { key } = (await started.json()) as any; // the person goes straight to their case
   const opened = (await (await post("/api/case/open", {}, key)).json()) as any;
   assert.equal(opened.title, "Wait");
   assert.equal(opened.nextDate, "2027-01-04");
@@ -60,6 +61,25 @@ test("a case goes from form, to email link, to private page, to deleted", async 
   assert.equal(undone.title, "Wait");
   assert.equal((await post("/api/case/delete", {}, key)).status, 200);
   assert.equal((await post("/api/case/open", {}, key)).status, 404);
+});
+test("only the link in the email turns reminders on, so nobody can sign up a stranger", async () => {
+  const { key } = (await (await post("/api/cases", { ...told, email: "eve@example.com" })).json()) as any;
+  const [, mailed, code] = outbox.at(-1)!.text.match(/\/case#case=([\w-]+)&yes=([\w-]+)/)!;
+  assert.equal(mailed, key);
+  const open = async (body: object) => ((await (await post("/api/case/open", body, key)).json()) as any).confirmed;
+  assert.equal(await open({}), false);
+  assert.equal(await open({ yes: "guess" }), false);
+  assert.equal(await open({ yes: ["x"] }), false);
+  assert.equal(store.open().some((c) => c.email === "eve@example.com"), false);
+  assert.equal(await open({ yes: code }), true);
+  assert.equal(await open({}), true);
+});
+test("every page can lead back to a case kept on this device", async () => {
+  for (const path of ["/", "/start", "/live", "/proof", "/questions", "/case"]) {
+    const html = await (await fetch(base + path)).text();
+    assert.match(html, /id="my-case"/, path);
+    assert.match(html, /src="\/mine\.js"/, path);
+  }
 });
 test("without the right key there is no case, and no hint that one exists", async () => {
   assert.equal((await post("/api/case/open", {})).status, 404);

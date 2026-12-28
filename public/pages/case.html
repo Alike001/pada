@@ -2,8 +2,15 @@
   <h1 class="unseen">Your case</h1>
   <p class="loading" id="loading">Opening your case.</p>
   <p class="error" id="error" role="alert" hidden></p>
+  <div class="none" id="none" hidden>
+    <h2>There is no case on this device yet</h2>
+    <p>Started one somewhere else? Open the link in your first email from Pada. Search your mail for “Pada”.</p>
+    <p><a class="button" href="/start">Check my transfer</a></p>
+  </div>
+  <div class="none" id="which" hidden><h2>Which case?</h2><div class="choices" id="choices"></div></div>
   <div id="case" hidden>
     <div class="scene" id="scene"></div>
+    <div class="todo" id="todo" role="status" hidden><p><strong>One step left.</strong> <span id="todo-text"></span></p></div>
     <div class="answer">
       <div class="result" id="result" aria-live="polite"></div>
       <div class="side">
@@ -11,6 +18,8 @@
           <p class="pulse"><i></i><strong id="state">Pada is watching</strong></p>
           <p id="look"></p>
           <p class="fine" id="status"></p>
+          <p class="again" id="again">This device remembers your case. Tap <strong>My case</strong> at the top of any page.</p>
+          <button class="button quiet small" id="copy" type="button">Copy my private link</button>
         </div>
         <div class="card did">
           <h2 id="tell">Tell Pada what happened</h2>
@@ -25,7 +34,9 @@
         </div>
         <div class="card" id="proofs" hidden></div>
         <details class="card"><summary>Privacy and deleting</summary>
-          <p>Anyone with this link can open your case, so don't share it.</p>
+          <p>Anyone with your private link can open your case, so don't share it.</p>
+          <p>Is this someone else's phone? Your case stays safe, and the link in your email still opens it.</p>
+          <p><button class="button quiet dark" id="forget" type="button">Forget it on this device</button></p>
           <p>Deleting removes your dates, the amount and your email from Pada, and destroys the key to your pictures so no one can open them again. It can't be undone.</p>
           <p><button class="button quiet dark" id="delete" type="button">Delete my case</button></p>
         </details>

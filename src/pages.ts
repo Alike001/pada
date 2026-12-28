@@ -56,7 +56,7 @@ export function renderPage(path: string): string {
   <nav aria-label="Main">
       ${menu}
   </nav>
-  <a class="button small" href="/start">Check my transfer</a>
+  <a class="button small" id="my-case" href="/start">Check my transfer</a>
 </header>
 <main id="main">
 ${body}</main>
@@ -64,6 +64,7 @@ ${body}</main>
   <p><strong>Pada</strong> is Yoruba for “come back”. It is independent, and not a bank or a regulator.</p>
   <p>Runs on a Fly.io Sprite. Built for Hack-mas 2026.</p>
 </footer>
+<script type="module" src="/mine.js"></script>
 ${page.script ? `<script type="module" src="/${page.script}.js"></script>\n` : ""}</body>
 </html>
 `;

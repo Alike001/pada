@@ -19,6 +19,13 @@ test("the CBN letter goes to the CBN's own address and mentions the first compla
   assert.equal(m?.to, "cpd@cbn.gov.ng");
   assert.match(m!.body, /first complained to my bank on 25 December 2026/);
 });
+test("the CBN letter has a place for everything the CBN asks for", () => {
+  // https://www.cbn.gov.ng/supervision/cpdcomgt.html
+  const { body } = draft(told, decide(told, "2027-01-08"))!;
+  for (const part of ["address", "phone number", "email", "bank name", "account number", "complaint number", "transaction reference"]) assert.match(body, new RegExp(`\\[[^\\]]*${part}`), part);
+  assert.match(body, /₦5,000/);
+  assert.match(body, /attached/);
+});
 test("never says the bank broke the law or that the payment was fraud", () => {
   for (const day of ["2027-01-04", "2027-01-08"]) assert.doesNotMatch(draft(told, decide(told, day))!.body, /illegal|law|fraud|stole/i);
 });

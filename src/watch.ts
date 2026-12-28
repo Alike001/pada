@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { daysBetween } from "./calendar.ts";
 import { check, todayIn, type Input } from "./check.ts";
 import { decide } from "./decide.ts";
@@ -27,8 +28,8 @@ function readEmail(value: string | undefined): string {
   return email;
 }
 
-/** Starts a case. Pada only watches it once the person opens the link sent to their email. */
-export async function invite(store: Store, send: Send, input: Input, now: Date, site: string): Promise<void> {
+/** Starts a case and gives back its key. Pada only writes to an address once its owner opens the link sent there. */
+export async function invite(store: Store, send: Send, input: Input, now: Date, site: string): Promise<string> {
   const email = readEmail(input.email);
   const today = todayIn(input.country ?? "", now);
   check(input, today); // refuses bad dates and amounts, with a reason
@@ -39,6 +40,7 @@ export async function invite(store: Store, send: Send, input: Input, now: Date, 
   if (toAnyone >= LINKS_PER_DAY) throw new Refused("Pada has reached its limit for new cases today. Try again tomorrow, or add the date to your calendar.");
   store.noteInvite(email, now);
 
+  const code = randomBytes(16).toString("base64url");
   const key = store.create(
     {
       country: input.country as Watched["country"],
@@ -48,21 +50,23 @@ export async function invite(store: Store, send: Send, input: Input, now: Date, 
       email,
     },
     now,
+    code,
   );
   const text = [
     "Hello,",
-    "Open this link to let Pada watch your failed transfer:",
-    caseLink(site, key),
+    "Open this link so Pada can email you on the right day about your failed transfer:",
+    `${caseLink(site, key)}&yes=${code}`,
     "Pada will check it every morning and email you only on the day there is something to do.",
-    "This link is the key to your case, so keep it private. If you didn't ask for this, ignore it. Pada will forget it within three days.",
+    "Keep this email. The link also opens your case on any other phone or computer, so don't share it. If you didn't ask for this, ignore it. Pada will forget it within three days.",
     FOOTER,
   ].join("\n\n");
   try {
-    await send({ to: email, subject: "Open this to start your Pada case", text });
+    await send({ to: email, subject: "Pada: open this to turn on your reminders", text });
   } catch (error) {
     store.remove(key);
     throw error;
   }
+  return key;
 }
 
 function notice(c: Watched, today: string): Mail | null {
@@ -84,7 +88,7 @@ function notice(c: Watched, today: string): Mail | null {
     rule ? `The rule: ${rule.says}\n${rule.source}\n${rule.url}` : "",
     `Here is a message you can send${message.to ? ` to ${message.to}` : " to your bank's support address"}. Send it from your own email, so they know it is you.`,
     `----------\nSubject: ${message.subject}\n\n${message.body}\n----------`,
-    "After you send it, open your private Pada link and tap “I sent it”. If the money is already back, tap “The money is back” and Pada will stop.",
+    "After you send it, open Pada, tap “My case” and then “I sent it”. On a new phone, use the link in your first email from Pada. If the money is already back, tap “The money is back” and Pada will stop.",
     FOOTER,
   ];
   return { to: c.email, subject, text: text.filter(Boolean).join("\n\n") };
