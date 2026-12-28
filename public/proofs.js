@@ -2,6 +2,7 @@ import { longDate, shortDate } from "/rules/explain.ts";
 import { pdf } from "/rules/pdf.ts";
 import { RULES } from "/rules/rules.ts";
 import { open, seal } from "/rules/seal.ts";
+import { readNotes } from "/notes.js";
 import { $, el } from "/result.js";
 
 const KINDS = [
@@ -76,7 +77,7 @@ function timeline(c) {
   ].filter(([day]) => day).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
 }
 
-function cover(c, added) {
+function cover(c, attached) {
   const { canvas, pen, write, gap, at } = sheet();
   const amount = c.amount ? `${c.country === "NG" ? "₦" : "₹"}${c.amount.toLocaleString(c.country === "NG" ? "en-NG" : "en-IN")}` : "";
   write(amount ? `Failed transfer of ${amount}` : "Failed transfer", { size: 80, bold: true, face: "Grand", colour: "#232c86", after: 10 });
@@ -94,11 +95,11 @@ function cover(c, added) {
   }
   gap(40);
   write("Attached", { size: 50, bold: true, after: 14 });
-  added.forEach((k, i) => write(`${i + 1}. ${k.onPaper}`, { after: 6 }));
+  attached.forEach((name, i) => write(`${i + 1}. ${name}`, { after: 6 }));
   pen.fillStyle = "#c3c9ea";
   pen.fillRect(130, Math.max(at() + 50, 2130), A4.width - 260, 3);
   gap(Math.max(60, 2145 - at()));
-  write("The dates were recorded by the account holder. Prepared with Pada, which is not a bank or a regulator.", { size: 30, colour: "#535a86" });
+  write("The dates and notes were recorded by the account holder. Prepared with Pada, which is not a bank or a regulator.", { size: 30, colour: "#535a86" });
   return canvas;
 }
 
@@ -111,11 +112,32 @@ function picturePage(picture, title) {
   return canvas;
 }
 
+/** Calls and chats, on as many pages as they need. */
+function notePages(notes, title) {
+  const pages = [];
+  let page;
+  const turn = (heading) => {
+    page = sheet();
+    pages.push(page.canvas);
+    page.write(heading, { size: 52, bold: true, face: "Grand", colour: "#232c86", after: 40 });
+  };
+  for (const n of notes) {
+    const lines = Math.ceil(n.words.length / 55) + n.words.split("\n").length + 2;
+    if (!page || page.at() + lines * 52 > A4.height - 120) turn(page ? `${title}, continued` : title);
+    page.write(n.title, { bold: true, after: 0 });
+    for (const line of n.words.split("\n")) page.write(line, { after: 6 });
+    page.gap(36);
+  }
+  return pages;
+}
+
 async function makeFile(c, key) {
   const added = KINDS.filter((k) => c.proofs.some((p) => p.kind === k.kind));
   await Promise.all(["400 38px Atkinson", "700 38px Atkinson", "800 80px Grand"].map((f) => document.fonts.load(f, "₦A1")));
   const pictures = await Promise.all(added.map((k) => fetchPicture(key, k.kind)));
-  const canvases = [cover(c, added), ...pictures.map((p, i) => picturePage(p, `${i + 1}. ${added[i].onPaper}`))];
+  const attached = added.map((k) => k.onPaper);
+  if (c.notes.length) attached.push("My record of calls, chats and visits");
+  const canvases = [cover(c, attached), ...pictures.map((p, i) => picturePage(p, `${i + 1}. ${attached[i]}`)), ...notePages(await readNotes(c, key), `${attached.length}. ${attached.at(-1)}`)];
   const pages = [];
   for (const canvas of canvases) pages.push({ jpeg: await toJpeg(canvas), ...A4 });
   const link = el("a", { href: URL.createObjectURL(new Blob([pdf(pages)], { type: "application/pdf" })), download: `failed-transfer-${c.sentOn}.pdf` });
@@ -176,7 +198,7 @@ export function renderProofs(box, c, key, changed) {
     el("p", { textContent: `If this goes to ${to}, you'll need to show what happened. Add a screenshot of each.` }),
     el("ul", { className: "proofs" }, ...rows),
   ];
-  if (c.proofs.length) {
+  if (c.proofs.length || c.notes.length) {
     const make = el("button", { className: "button", type: "button", textContent: "Make one file to send" });
     make.addEventListener("click", () => busy(make, "Making your file", async () => {
       await makeFile(c, key);

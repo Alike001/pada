@@ -1,13 +1,15 @@
 import { readFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { stripTypeScriptTypes } from "node:module";
+import { addDays } from "./calendar.ts";
 import { check, todayIn, view, type Input } from "./check.ts";
 import { live } from "./live.ts";
 import { readMail, type Inbox } from "./mailbox.ts";
 import { PAGES, renderPage } from "./pages.ts";
 import { keepProof, PROOFS, readProof, type Proof, type Vault } from "./proof.ts";
 import { explainReply } from "./reply.ts";
-import type { Milestone, Store, Watched } from "./store.ts";
+import { WAYS, type Milestone, type Note, type Store, type Watched } from "./store.ts";
+import type { Hear } from "./voice.ts";
 import { invite, Refused, type Send } from "./watch.ts";
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url));
@@ -18,7 +20,7 @@ function loadSite(): Map<string, { type: string; body: Buffer | string }> {
   const site = new Map<string, { type: string; body: Buffer | string }>();
   for (const path of Object.keys(PAGES)) site.set(path, { type: "text/html; charset=utf-8", body: renderPage(path) });
   site.set("/style.css", { type: "text/css; charset=utf-8", body: read("../public/style.css") });
-  for (const script of ["home", "start", "live", "proof", "case", "result", "proofs", "mine", "snow"]) site.set(`/${script}.js`, { type: JS, body: read(`../public/${script}.js`) });
+  for (const script of ["home", "start", "live", "proof", "case", "result", "proofs", "mine", "snow", "notes"]) site.set(`/${script}.js`, { type: JS, body: read(`../public/${script}.js`) });
   for (const photo of ["waiting", "guessing", "asking", "happy"]) site.set(`/photos/${photo}.webp`, { type: "image/webp", body: read(`../public/photos/${photo}.webp`) });
   site.set("/icon.svg", { type: "image/svg+xml", body: read("../public/icon.svg") });
   for (const font of ["body", "body-bold", "body-ext", "body-ext-bold", "head", "head-ext", "danfo"]) {
@@ -38,11 +40,14 @@ const HEADERS = {
 };
 
 /** Without an `address`, Pada has no mailbox and offers no email. */
-type App = { now: () => Date; store: Store; send: Send; site: string; address?: string; inbox?: Inbox; vault?: Vault };
+type App = { now: () => Date; store: Store; send: Send; site: string; address?: string; inbox?: Inbox; vault?: Vault; hear?: Hear };
 const MAIL_EVERY_MS = 10_000;
 const MILESTONES: Milestone[] = ["complained", "pushed", "escalated", "refunded"];
 const MAX_BODY = 10_000;
 const MAX_PICTURE = 3_000_000;
+const MAX_NOTES = 30;
+const MAX_LOCKED_NOTE = 6_000; // about 1,000 characters, locked
+const SPOKEN_A_DAY = { oneCase: 20, everyone: 300 };
 
 class HttpError extends Error {
   status: number;
@@ -67,12 +72,12 @@ async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> 
 }
 
 async function readBytes(req: IncomingMessage): Promise<Uint8Array<ArrayBuffer>> {
-  if (Number(req.headers["content-length"]) > MAX_PICTURE) throw new HttpError(413, "That picture is too big.");
+  if (Number(req.headers["content-length"]) > MAX_PICTURE) throw new HttpError(413, "That file is too big.");
   const parts: Buffer[] = [];
   let size = 0;
   for await (const part of req) {
     size += part.length;
-    if (size > MAX_PICTURE) throw new HttpError(413, "That picture is too big.");
+    if (size > MAX_PICTURE) throw new HttpError(413, "That file is too big.");
     parts.push(part);
   }
   return new Uint8Array(Buffer.concat(parts));
@@ -83,12 +88,28 @@ const readKind = (value: unknown): Proof => {
   return value as Proof;
 };
 
+function readNote(body: Record<string, unknown>, sentOn: string, today: string): Omit<Note, "id"> {
+  const { day, how, salt, sealed } = body;
+  try {
+    if (typeof day !== "string" || addDays(day, 0) !== day) throw new Error();
+  } catch {
+    throw new HttpError(400, "Pick the day it happened.");
+  }
+  if (day > today) throw new HttpError(400, "That day hasn't come yet.");
+  if (day < sentOn) throw new HttpError(400, "That day is before the transfer.");
+  if (!WAYS.includes(how as Note["how"])) throw new HttpError(400, `how must be one of: ${WAYS.join(", ")}`);
+  if (typeof salt !== "string" || !/^[\w-]{22}$/.test(salt)) throw new HttpError(400, "The half key is missing.");
+  if (typeof sealed !== "string" || !/^[\w-]{39,}$/.test(sealed)) throw new HttpError(400, "Write what they said first.");
+  if (sealed.length > MAX_LOCKED_NOTE) throw new HttpError(400, "That note is too long. Keep it short.");
+  return { day, how: how as Note["how"], salt, sealed };
+}
+
 const onlyText = (body: Record<string, unknown>): Input =>
   Object.fromEntries(Object.entries(body).filter((entry): entry is [string, string] => typeof entry[1] === "string"));
 
 const hideEmail = (email: string) => `${email[0]}••${email.slice(email.indexOf("@"))}`;
 
-export function app({ now, store, send, site: home, address, inbox, vault }: App) {
+export function app({ now, store, send, site: home, address, inbox, vault, hear }: App) {
   const site = loadSite();
   let readAt = 0;
   let reading: Promise<void> | undefined;
@@ -100,6 +121,17 @@ export function app({ now, store, send, site: home, address, inbox, vault }: App
       .catch((error) => console.error("inbox not read:", error.name))
       .finally(() => { reading = undefined; });
     return reading;
+  };
+  /** Counts recordings for one day, so nobody can run up the bill. It lives in memory only. */
+  let spoken = { day: "", all: 0, by: new Map<string, number>() };
+  const maySpeak = (id: string) => {
+    const day = now().toISOString().slice(0, 10);
+    if (spoken.day !== day) spoken = { day, all: 0, by: new Map() };
+    const mine = (spoken.by.get(id) ?? 0) + 1;
+    if (mine > SPOKEN_A_DAY.oneCase || spoken.all >= SPOKEN_A_DAY.everyone) return false;
+    spoken.by.set(id, mine);
+    spoken.all++;
+    return true;
   };
   const json = (res: ServerResponse, status: number, body: unknown, anyone = false) => {
     res.writeHead(status, {
@@ -115,7 +147,7 @@ export function app({ now, store, send, site: home, address, inbox, vault }: App
   const show = (key: string, c: Watched) => {
     const { id, email, ...facts } = c;
     const heard = store.events(key).map(({ day, what }) => ({ day, what, means: explainReply(what, c, todayIn(c.country, now())) }));
-    return { ...view(c, todayIn(c.country, now())), ...facts, email: hideEmail(email), notices: store.notices(key), proofs: store.proofs(key), heard, forwardTo: address };
+    return { ...view(c, todayIn(c.country, now())), ...facts, email: hideEmail(email), notices: store.notices(key), proofs: store.proofs(key), notes: store.notes(key), canSpeak: Boolean(hear), heard, forwardTo: address };
   };
 
   const findCase = (req: IncomingMessage) => {
@@ -140,6 +172,22 @@ export function app({ now, store, send, site: home, address, inbox, vault }: App
       throw error;
     }
     json(res, 200, show(key, store.find(key)!));
+  }
+
+  /** A recording comes in, words go out. Pada keeps neither. */
+  async function listen(req: IncomingMessage, res: ServerResponse) {
+    const { found } = findCase(req);
+    const type = (req.headers["content-type"] ?? "").split(";")[0]!.trim();
+    if (!/^(audio|video)\/(webm|mp4|ogg|mpeg|wav|x-m4a|aac)$/.test(type)) throw new HttpError(415, "Send a recording.");
+    const sound = await readBytes(req);
+    if (sound.length < 100) throw new HttpError(400, "Pada didn't hear anything. Try again.");
+    if (!hear) throw new HttpError(503, "Pada can't listen from here. You can type it instead.");
+    if (!maySpeak(found.id)) throw new HttpError(429, "That is enough recordings for today. You can type it instead.");
+    const words = await hear(sound, type).catch((error) => {
+      console.error("not heard:", error.message);
+      throw new HttpError(503, "Pada couldn't turn that into words just now. You can type it instead.");
+    });
+    json(res, 200, { words });
   }
 
   async function change(path: string, req: IncomingMessage, res: ServerResponse) {
@@ -176,6 +224,12 @@ export function app({ now, store, send, site: home, address, inbox, vault }: App
       return res.end(got.sealed);
     } else if (path === "/api/case/proof/remove") {
       store.dropProof(key, readKind(body.kind));
+    } else if (path === "/api/case/note/add") {
+      const note = readNote(body, found.sentOn, todayIn(found.country, now()));
+      if (store.notes(key).length >= MAX_NOTES) throw new HttpError(400, `You have ${MAX_NOTES} notes already. Remove one first.`);
+      store.addNote(key, note);
+    } else if (path === "/api/case/note/remove") {
+      store.dropNote(key, Number(body.id) || 0);
     } else if (path === "/api/case/delete") {
       store.remove(key);
       return json(res, 200, { deleted: true });
@@ -204,6 +258,7 @@ export function app({ now, store, send, site: home, address, inbox, vault }: App
     try {
       if (req.method === "GET" || req.method === "HEAD") look(path, query, res);
       else if (req.method === "POST" && path === "/api/case/proof/add") await addPicture(query, req, res);
+      else if (req.method === "POST" && path === "/api/case/hear") await listen(req, res);
       else if (req.method === "POST") await change(path, req, res);
       else throw new HttpError(405, "Use GET or POST.");
     } catch (error) {

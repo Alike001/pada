@@ -2,6 +2,7 @@ import { daysBetween } from "/rules/calendar.ts";
 import { shortDate } from "/rules/explain.ts";
 import { $, celebrate, drawBridge, el, renderResult } from "/result.js";
 import { drop, keep, mine, pointHome } from "/mine.js";
+import { renderNotes } from "/notes.js";
 import { renderProofs } from "/proofs.js";
 
 // The key stays after the # in the link, which browsers never send to a server on their own.
@@ -57,6 +58,8 @@ function show(c) {
   $("undo").hidden = !last;
   $("tell").textContent = back ? "Pressed by mistake?" : "Tell Pada what happened";
   $("tell").parentElement.hidden = back && !last;
+  $("notes").hidden = back;
+  renderNotes($("notes"), latest, key, show);
   $("proofs").hidden = back;
   renderProofs($("proofs"), latest, key, show);
   $("heard").hidden = !c.forwardTo || back;
@@ -100,6 +103,7 @@ $("delete").addEventListener("click", async () => {
 
 function leave(words) {
   drop(key);
+  delete $("notes").dataset.ready;
   key = "";
   pointHome();
   $("case").hidden = true;

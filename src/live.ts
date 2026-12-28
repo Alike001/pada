@@ -5,6 +5,7 @@ import { agentMail, agentMailInbox } from "./mail.ts";
 import type { Inbox } from "./mailbox.ts";
 import type { Vault } from "./proof.ts";
 import { openStore } from "./store.ts";
+import { deepgram } from "./voice.ts";
 import { Refused, type Send } from "./watch.ts";
 
 /** The real store and mailbox, for the website and the morning run. */
@@ -13,7 +14,8 @@ export function live() {
   mkdirSync(folder, { recursive: true, mode: 0o700 });
   const address = process.env.PADA_INBOX || undefined;
   const vault: Vault | undefined = address ? box(connector("box")) : undefined; // both exist only on the Sprite
-  return { address, store: openStore(`${folder}/pada.db`), ...mail(address), vault, site: process.env.PADA_SITE ?? "http://localhost:8080" };
+  const hear = address ? deepgram(connector("deepgram")) : undefined;
+  return { address, store: openStore(`${folder}/pada.db`), ...mail(address), vault, hear, site: process.env.PADA_SITE ?? "http://localhost:8080" };
 }
 
 /** Asks the Sprite where a connector is, the first time it is needed. */

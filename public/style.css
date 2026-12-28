@@ -554,3 +554,19 @@ section.last > .scene { max-width: none; margin: 1rem calc(-1 * var(--edge)) 0; 
 @keyframes burst { 0% { transform: scale(.05); opacity: 0; } 25% { opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
 .arrived .lights circle { fill: #ffe3a0; stroke-opacity: .28; }
 .arrived .burst { opacity: .9; }
+
+/* A record of calls and chats */
+.ways { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1.1rem 0; }
+.ways label { display: flex; align-items: center; gap: .45rem; padding: .5rem 1rem; border-radius: 99px; background: var(--wash); font-weight: 700; cursor: pointer; }
+.ways label:has(:checked) { background: var(--adire); color: #fff; }
+.ways label:has(:focus-visible) { outline: 3px solid var(--marigold); outline-offset: 2px; }
+.ways input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+#notes textarea { display: block; width: 100%; font: inherit; color: inherit; margin-top: .4rem; padding: .7rem .8rem; border: 2px solid #8d95c9; border-radius: .8rem; resize: vertical; }
+#notes .field input { border-radius: .8rem; }
+#notes .actions { margin-bottom: 0; }
+#notes > .fine { margin-top: 1rem; }
+.notes { list-style: none; padding: 0; }
+.notes li { margin-top: .9rem; padding: .9rem 1.1rem; background: var(--wash); border-radius: 1.2rem; }
+.notes p { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: .2rem; }
+.notes .link { padding: .3rem 0 0; font-size: .95rem; }
+.button.recording { background: var(--red); color: #fff; box-shadow: none; }

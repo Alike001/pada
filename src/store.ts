@@ -10,6 +10,9 @@ import type { Seen } from "./rulewatch.ts";
 export type Watched = Case & { id: string; email: string; amount?: number; confirmed: boolean };
 export type NewCase = Case & { email: string; amount?: number };
 export type Milestone = "complained" | "pushed" | "escalated" | "refunded";
+export const WAYS = ["call", "chat", "visit"] as const;
+/** A call, chat or visit. The words are locked in the browser. */
+export type Note = { id: number; day: Day; how: (typeof WAYS)[number]; salt: string; sealed: string };
 export type NoticeState = "sending" | "sent" | "unclear";
 export type DiaryEntry = { day: Day; at: string; watching: number; sent: number; reasons: Record<string, number> };
 
@@ -39,6 +42,10 @@ const SCHEMA = `
   CREATE TABLE IF NOT EXISTS proofs (
     id INTEGER PRIMARY KEY, case_id TEXT NOT NULL REFERENCES cases(id) ON DELETE CASCADE,
     kind TEXT NOT NULL, day TEXT NOT NULL, salt TEXT, sealed BLOB, box_id TEXT
+  ) STRICT;
+  CREATE TABLE IF NOT EXISTS notes (
+    id INTEGER PRIMARY KEY, case_id TEXT NOT NULL REFERENCES cases(id) ON DELETE CASCADE,
+    day TEXT NOT NULL, how TEXT NOT NULL, salt TEXT NOT NULL, sealed TEXT NOT NULL
   ) STRICT;
   CREATE TABLE IF NOT EXISTS sources (url TEXT PRIMARY KEY, rules TEXT NOT NULL, state TEXT NOT NULL, day TEXT NOT NULL) STRICT;
 `;
@@ -155,6 +162,16 @@ export function openStore(path: string) {
       db.prepare("UPDATE proofs SET sealed = NULL WHERE id = ?").run(id);
     },
 
+    addNote(key: string, { day, how, salt, sealed }: Omit<Note, "id">): void {
+      db.prepare("INSERT INTO notes (case_id, day, how, salt, sealed) VALUES (?, ?, ?, ?, ?)").run(hash(key), day, how, salt, sealed);
+    },
+    dropNote(key: string, id: number): void {
+      db.prepare("DELETE FROM notes WHERE case_id = ? AND id = ?").run(hash(key), id);
+    },
+    notes(key: string): Note[] {
+      return db.prepare("SELECT id, day, how, salt, sealed FROM notes WHERE case_id = ? ORDER BY day, id").all(hash(key)).map((row) => ({ ...row })) as any;
+    },
+
     /** Remembers the last clear look at each official page. A page that is down changes nothing. */
     noteSources(seen: Seen[], day: Day): void {
       for (const { url, rules, state } of seen) {
@@ -193,7 +210,7 @@ export function openStore(path: string) {
       return db.prepare("SELECT * FROM diary ORDER BY day DESC LIMIT ?").all(limit).map((row: any) => ({ ...row, reasons: JSON.parse(row.reasons) }));
     },
     /** Everything on disk, for the test that proves private links are not there. */
-    dump: () => ["cases", "notices", "invites", "diary", "replies", "proofs", "sources"].map((table) => db.prepare(`SELECT * FROM ${table}`).all()),
+    dump: () => ["cases", "notices", "invites", "diary", "replies", "proofs", "notes", "sources"].map((table) => db.prepare(`SELECT * FROM ${table}`).all()),
     close: () => db.close(),
   };
 }
