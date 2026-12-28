@@ -1,7 +1,10 @@
 import { readFileSync } from "node:fs";
-import { createServer, type ServerResponse } from "node:http";
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { stripTypeScriptTypes } from "node:module";
-import { check, todayIn } from "./check.ts";
+import { check, todayIn, view, type Input } from "./check.ts";
+import { live } from "./live.ts";
+import type { Milestone, Store, Watched } from "./store.ts";
+import { invite, Refused, type Send } from "./watch.ts";
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url));
 const JS = "text/javascript; charset=utf-8";
@@ -11,7 +14,8 @@ function loadSite(): Map<string, { type: string; body: Buffer | string }> {
   const site = new Map<string, { type: string; body: Buffer | string }>();
   site.set("/", { type: "text/html; charset=utf-8", body: read("../public/index.html") });
   site.set("/style.css", { type: "text/css; charset=utf-8", body: read("../public/style.css") });
-  site.set("/page.js", { type: JS, body: read("../public/page.js") });
+  site.set("/case", { type: "text/html; charset=utf-8", body: read("../public/case.html") });
+  for (const script of ["page", "case", "result"]) site.set(`/${script}.js`, { type: JS, body: read(`../public/${script}.js`) });
   site.set("/icon.svg", { type: "image/svg+xml", body: read("../public/icon.svg") });
   for (const font of ["body", "body-bold", "body-ext", "body-ext-bold", "numerals"]) {
     site.set(`/fonts/${font}.woff2`, { type: "font/woff2", body: read(`../public/fonts/${font}.woff2`) });
@@ -29,35 +33,116 @@ const HEADERS = {
   "x-content-type-options": "nosniff",
 };
 
-export function app(now: () => Date) {
+type App = { now: () => Date; store: Store; send: Send; site: string; canWatch: boolean };
+const MILESTONES: Milestone[] = ["complained", "pushed", "escalated", "refunded"];
+const MAX_BODY = 10_000;
+
+class HttpError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> {
+  if (!req.headers["content-type"]?.startsWith("application/json")) throw new HttpError(415, "Send JSON.");
+  let text = "";
+  for await (const part of req.setEncoding("utf8")) {
+    text += part;
+    if (text.length > MAX_BODY) throw new HttpError(413, "That is too much text.");
+  }
+  try {
+    const body = JSON.parse(text);
+    if (body && typeof body === "object" && !Array.isArray(body)) return body;
+  } catch {}
+  throw new HttpError(400, "Send a JSON object.");
+}
+
+const onlyText = (body: Record<string, unknown>): Input =>
+  Object.fromEntries(Object.entries(body).filter((entry): entry is [string, string] => typeof entry[1] === "string"));
+
+const hideEmail = (email: string) => `${email[0]}••${email.slice(email.indexOf("@"))}`;
+
+export function app({ now, store, send, site: address, canWatch }: App) {
   const site = loadSite();
-  const json = (res: ServerResponse, status: number, body: unknown) => {
-    res.writeHead(status, { ...HEADERS, "content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*", "cache-control": "no-store" });
+  const json = (res: ServerResponse, status: number, body: unknown, anyone = false) => {
+    res.writeHead(status, {
+      ...HEADERS,
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store",
+      ...(anyone ? { "access-control-allow-origin": "*" } : {}),
+    });
     res.end(JSON.stringify(body, null, 2));
   };
 
-  return createServer((req, res) => {
-    if (req.method !== "GET" && req.method !== "HEAD") return json(res, 405, { error: "only GET is supported" });
-    const query = (req.url ?? "/").indexOf("?");
-    const path = query < 0 ? req.url! : req.url!.slice(0, query);
+  /** What the person sees about their own case. */
+  const show = (key: string, c: Watched) => {
+    const { id, email, confirmed, ...facts } = c;
+    return { ...view(c, todayIn(c.country, now())), ...facts, email: hideEmail(email), notices: store.notices(key) };
+  };
 
-    if (path === "/api/check") {
-      const input = Object.fromEntries(new URLSearchParams(query < 0 ? "" : req.url!.slice(query)));
+  async function change(path: string, req: IncomingMessage, res: ServerResponse) {
+    const body = await readJson(req);
+    if (path === "/api/cases") {
       try {
-        return json(res, 200, check(input, todayIn(input.country ?? "", now())));
+        await invite(store, send, onlyText(body), now(), address);
       } catch (error) {
-        return json(res, 400, { error: (error as Error).message });
+        const { message, name } = error as Error;
+        // Reasons about the person's own answers are safe to show. Mail trouble is not theirs to fix.
+        if (error instanceof Refused || /^(country|debited|sent|complained|amount) |is not a real date$|^The complaint/.test(message)) throw new HttpError(400, message);
+        console.error("invite failed:", name);
+        throw new HttpError(502, "The email could not be sent. Try again in a few minutes.");
       }
+      return json(res, 202, { sent: true });
     }
 
+    const key = req.headers.authorization?.replace(/^Bearer /, "") ?? "";
+    const found = store.find(key);
+    if (!found) throw new HttpError(404, "There is no case here. It may have been deleted.");
+    if (path === "/api/case/open") store.confirm(key, now());
+    else if (path === "/api/case/did") {
+      const what = body.what as Milestone;
+      if (!MILESTONES.includes(what)) throw new HttpError(400, `what must be one of: ${MILESTONES.join(", ")}`);
+      store.record(key, what, body.undo === true ? null : todayIn(found.country, now()));
+    } else if (path === "/api/case/delete") {
+      store.remove(key);
+      return json(res, 200, { deleted: true });
+    } else throw new HttpError(404, "not found");
+    json(res, 200, show(key, store.find(key)!));
+  }
+
+  function look(path: string, query: string, res: ServerResponse) {
+    if (path === "/api/check") {
+      const input = Object.fromEntries(new URLSearchParams(query));
+      try {
+        return json(res, 200, check(input, todayIn(input.country ?? "", now())), true);
+      } catch (error) {
+        return json(res, 400, { error: (error as Error).message }, true);
+      }
+    }
+    if (path === "/api/diary") return json(res, 200, { canWatch, mornings: store.diary() }, true);
     const file = site.get(path);
     if (!file) return json(res, 404, { error: "not found" });
     res.writeHead(200, { ...HEADERS, "content-type": file.type, "cache-control": path.startsWith("/fonts/") ? "public, max-age=604800" : "no-cache" });
     res.end(file.body);
+  }
+
+  return createServer(async (req, res) => {
+    const [path = "/", query = ""] = (req.url ?? "/").split(/\?(.*)/s);
+    try {
+      if (req.method === "GET" || req.method === "HEAD") look(path, query, res);
+      else if (req.method === "POST") await change(path, req, res);
+      else throw new HttpError(405, "Use GET or POST.");
+    } catch (error) {
+      if (error instanceof HttpError) return json(res, error.status, { error: error.message });
+      console.error("request failed:", (error as Error).name);
+      if (!res.headersSent) json(res, 500, { error: "Something went wrong. Try again." });
+    }
   });
 }
 
 if (import.meta.main) {
   const port = Number(process.env.PORT ?? 8080);
-  app(() => new Date()).listen(port, () => console.log(`Pada is listening on ${port}`));
+  app({ now: () => new Date(), ...live() }).listen(port, () => console.log(`Pada is listening on ${port}`));
 }

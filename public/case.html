@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Your case: Pada</title>
+<meta name="theme-color" content="#232c86">
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body class="private">
+<div class="hero"><header class="bar"><a class="name" href="/">Pada</a></header></div>
+<main class="case">
+  <p id="loading">Opening your case.</p>
+  <p class="error" id="error" role="alert" hidden></p>
+  <div id="case" hidden>
+    <p id="status"></p>
+    <div class="result" id="result" aria-live="polite"></div>
+    <div class="did">
+      <button class="button" id="sent" type="button"></button>
+      <button class="button quiet dark" id="refunded" type="button">The money is back</button>
+      <button class="button quiet dark" id="undo" type="button" hidden>Undo</button>
+    </div>
+    <p class="fine">This page is private. Anyone with the link can open it, so don't share it.</p>
+    <details><summary>Delete this case</summary>
+      <p>This removes your dates, the amount and your email from Pada. It can't be undone.</p>
+      <p><button class="button quiet dark" id="delete" type="button">Delete my case</button></p>
+    </details>
+  </div>
+</main>
+<script type="module" src="/case.js"></script>
+</body>
+</html>

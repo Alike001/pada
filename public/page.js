@@ -1,13 +1,7 @@
 import { check, todayIn } from "/rules/check.ts";
 import { answer, longDate, play, weekday } from "/rules/explain.ts";
 import { RULES } from "/rules/rules.ts";
-
-const $ = (id) => document.getElementById(id);
-const el = (tag, props = {}, ...children) => {
-  const node = Object.assign(document.createElement(tag), props);
-  node.append(...children);
-  return node;
-};
+import { $, el, renderResult, ruleText } from "/result.js";
 
 /* The simulation: Pada's real rules, one day every two seconds. */
 const REAL = { country: "NG", sentOn: "2026-12-25", complainedOn: "2026-12-25" };
@@ -15,7 +9,8 @@ const frames = play(REAL, "2026-12-25", 15);
 let at = 0;
 let timer;
 
-$("strip").append(...frames.map((f) => { const li = el("li"); li.dataset.kind = f.kind; return li; }));
+const pillars = [...$("pillars").children];
+pillars.forEach((pillar, i) => { pillar.dataset.kind = frames[i].kind; });
 
 function verdict(node, title, because) {
   node.replaceChildren(el("strong", { textContent: `${title}.` }), ` ${because}`);
@@ -50,7 +45,9 @@ function show(i, tear) {
   $("weekday").textContent = weekday(f.day);
   $("note").textContent = f.decision.action === "escalate" ? "You can go to the CBN" : f.note;
   $("sent").textContent = f.sent;
-  [...$("strip").children].forEach((li, n) => li.classList.toggle("seen", n <= i));
+  pillars.forEach((pillar, n) => pillar.classList.toggle("passed", n <= i));
+  $("scene").style.setProperty("--at", i);
+  $("scene").dataset.kind = f.kind;
   const a = sayFor(i);
   verdict($("verdict"), a.title, a.because);
 }
@@ -99,7 +96,7 @@ const FRIENDLY = [
   [/more than a year/, "That was more than a year ago. Pada only covers the last 12 months."],
 ];
 
-function renderResult(input) {
+function answerForm(input) {
   let r;
   try {
     r = check(input, now());
@@ -109,56 +106,52 @@ function renderResult(input) {
     return false;
   }
   $("error").hidden = true;
-  const box = $("result");
-  box.dataset.act = r.maySendToday;
-  const parts = [el("p", { className: "title", textContent: r.title }), el("p", { textContent: r.because })];
-  if (r.nextDate) parts.push(el("p", { className: "next", textContent: `Come back on ${weekday(r.nextDate)} ${longDate(r.nextDate).slice(0, -5)}.` }));
-  if (r.dateMayMove) parts.push(el("p", { className: "fine", textContent: "This date could move if a new public holiday is announced. Check again before you send." }));
-
-  if (r.message) {
-    const { to, subject, body } = r.message;
-    const copy = el("button", { className: "button quiet", type: "button", textContent: "Copy message" });
-    copy.addEventListener("click", async () => {
-      await navigator.clipboard.writeText(`${subject}\n\n${body}`);
-      copy.textContent = "Message copied";
-    });
-    parts.push(
-      el("h3", { textContent: to ? `Your message to ${to}` : "Your message to your bank" }),
-      el("p", { className: "hint", textContent: `Read it first. ${to ? "" : "Add your bank's support address. "}Fill in the parts in [brackets]. Never add your PIN or password.` }),
-      el("p", { className: "letter", textContent: `${subject}\n\n${body}` }),
-      el("p", { className: "actions" },
-        el("a", { className: "button", textContent: "Open in email", href: `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}` }), copy),
-    );
-  } else if (r.nextDate) {
-    const date = r.nextDate.replaceAll("-", "");
-    const file = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Pada//EN", "BEGIN:VEVENT", `UID:${date}-${crypto.randomUUID()}@pada`, `DTSTAMP:${date}T080000Z`, `DTSTART;VALUE=DATE:${date}`, "SUMMARY:Check Pada: your bank's time is up", `DESCRIPTION:${location.origin}/#check`, "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Check Pada", "TRIGGER:PT9H", "END:VALARM", "END:VEVENT", "END:VCALENDAR", ""].join("\r\n");
-    parts.push(el("p", { className: "actions" }, el("a", { className: "button", textContent: "Add the date to my calendar", download: "pada.ics", href: `data:text/calendar;charset=utf-8,${encodeURIComponent(file)}` })));
-  }
-
-  if (r.days.length) {
-    const list = el("ol", { className: "days" });
-    for (const s of r.days) {
-      const li = el("li", {}, el("span", { textContent: `${weekday(s.day).slice(0, 3)} ${longDate(s.day).slice(0, -5).replace(/( \w{3})\w*/, "$1")}` }), el("span", { textContent: s.note }));
-      li.dataset.kind = s.kind;
-      list.append(li);
-    }
-    parts.push(el("h3", { textContent: "Every day counted" }), list);
-  }
-  if (r.rule) parts.push(el("h3", { textContent: "The rule" }), ruleText(r.rule));
-  box.replaceChildren(...parts);
+  renderResult($("result"), r);
+  offerWatch(input, r);
   return true;
 }
 
-function ruleText(rule) {
-  return el("p", {}, `${rule.says} `, el("a", { href: rule.url, textContent: rule.source }), el("span", { className: "hint", textContent: `Read by us on ${longDate(rule.checkedOn)}` }));
+/* Handing the case to the agent. This is the first time anything leaves the device. */
+let handing;
+let canWatch = false; // until the server says Pada can send email
+function offerWatch(input, r) {
+  handing = input;
+  const useful = canWatch && r.action !== "none";
+  $("watch").hidden = !useful;
+  $("watch-form").hidden = false;
+  $("watch-done").hidden = true;
+  $("watch-error").hidden = true;
 }
+$("watch-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const button = $("watch-form").querySelector("button");
+  const fail = (text) => { $("watch-error").textContent = text; $("watch-error").hidden = false; };
+  button.disabled = true;
+  button.textContent = "Sending the link";
+  $("watch-error").hidden = true;
+  try {
+    const response = await fetch("/api/cases", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ ...handing, email: $("email").value }),
+    });
+    if (response.ok) {
+      $("watch-form").hidden = true;
+      $("watch-done").hidden = false;
+    } else fail((await response.json()).error);
+  } catch {
+    fail("Pada couldn't be reached. Check your connection and try again.");
+  }
+  button.disabled = false;
+  button.textContent = "Email me my link";
+});
 
 form.addEventListener("change", () => {
   $("dates").hidden = form.elements.debited.value !== "yes";
 });
 form.addEventListener("submit", (event) => {
   event.preventDefault();
-  if (renderResult(readForm()) && matchMedia("(max-width: 56rem)").matches) $("result").scrollIntoView();
+  if (answerForm(readForm()) && matchMedia("(max-width: 56rem)").matches) $("result").scrollIntoView();
 });
 
 /* The real case, answered for today. */
@@ -166,6 +159,21 @@ const today = answer(REAL, todayIn("NG", new Date()));
 verdict($("real"), today.title, today.because);
 
 $("rules").append(...Object.values(RULES).map((rule) => el("li", {}, ruleText(rule))));
+
+/* What the agent really did, morning by morning. */
+function diaryLine({ day, at, watching, sent, reasons }) {
+  const time = new Date(at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lagos" });
+  const cases = watching === 1 ? "1 case" : `${watching} cases`;
+  const wrote = sent === 0 ? "Sent nothing" : sent === 1 ? "Wrote to 1 person" : `Wrote to ${sent} people`;
+  const why = Object.entries(reasons).map(([reason, n]) => (n === 1 ? reason : `${reason} (${n})`)).join(". ");
+  return el("li", {}, el("strong", { textContent: `${weekday(day)} ${longDate(day).slice(0, -5)}` }), el("span", { textContent: `Woke at ${time} and checked ${cases}. ${wrote}.${why ? ` ${why}.` : ""}` }));
+}
+fetch("/api/diary").then((r) => r.json()).then(({ canWatch: can, mornings }) => {
+  canWatch = can;
+  $("mornings").replaceChildren(...(mornings.length ? mornings.map(diaryLine) : [el("li", { textContent: "Nothing yet. Pada wakes up at 8:00 every morning, Lagos time." })]));
+}).catch(() => {
+  $("mornings").replaceChildren(el("li", { textContent: "The diary couldn't be loaded. Reload the page to try again." }));
+});
 
 /* The same answer, for other agents. */
 const url = `${location.origin}/api/check?country=NG&debited=yes&sent=2026-12-25&complained=2026-12-25`;

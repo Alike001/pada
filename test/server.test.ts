@@ -2,8 +2,14 @@ import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import type { AddressInfo } from "node:net";
 import { app } from "../src/server.ts";
+import { openStore } from "../src/store.ts";
 
-const server = app(() => new Date("2026-12-28T09:00:00Z"));
+const store = openStore(":memory:");
+const outbox: { to: string; text: string }[] = [];
+const server = app({ now: () => new Date("2026-12-28T09:00:00Z"), store, send: async (m) => void outbox.push(m), site: "https://pada.example", canWatch: true });
+const post = (path: string, body: unknown, key?: string) =>
+  fetch(base + path, { method: "POST", headers: { "content-type": "application/json", ...(key ? { authorization: `Bearer ${key}` } : {}) }, body: JSON.stringify(body) });
+const told = { country: "NG", debited: "yes", sent: "2026-12-25", complained: "2026-12-25", email: "ada@example.com" };
 let base = "";
 before(async () => {
   await new Promise<void>((ok) => server.listen(0, ok));
@@ -39,4 +45,43 @@ test("the page may only load what Pada itself serves", async () => {
   const r = await fetch(base);
   assert.equal(r.status, 200);
   assert.match(r.headers.get("content-security-policy")!, /default-src 'self'/);
+});
+
+test("a case goes from form, to email link, to private page, to deleted", async () => {
+  assert.equal((await post("/api/cases", told)).status, 202);
+  const key = outbox.at(-1)!.text.match(/#case=([\w-]+)/)![1]!;
+  const opened = (await (await post("/api/case/open", {}, key)).json()) as any;
+  assert.equal(opened.title, "Wait");
+  assert.equal(opened.nextDate, "2027-01-04");
+  assert.equal(opened.email, "a••@example.com");
+  const back = (await (await post("/api/case/did", { what: "refunded" }, key)).json()) as any;
+  assert.equal(back.title, "Done");
+  const undone = (await (await post("/api/case/did", { what: "refunded", undo: true }, key)).json()) as any;
+  assert.equal(undone.title, "Wait");
+  assert.equal((await post("/api/case/delete", {}, key)).status, 200);
+  assert.equal((await post("/api/case/open", {}, key)).status, 404);
+});
+test("without the right key there is no case, and no hint that one exists", async () => {
+  assert.equal((await post("/api/case/open", {})).status, 404);
+  assert.equal((await post("/api/case/open", {}, "guess")).status, 404);
+  assert.equal((await post("/api/case/did", { what: "refunded" }, "guess")).status, 404);
+});
+test("bad requests are refused with a reason, not a crash", async () => {
+  assert.equal((await post("/api/cases", { ...told, email: "nope" })).status, 400);
+  assert.equal((await post("/api/cases", { ...told, email: { a: 1 } })).status, 400);
+  assert.equal((await post("/api/cases", null)).status, 400);
+  assert.equal((await post("/api/cases", { ...told, junk: "x".repeat(20_000) })).status, 413);
+  assert.equal((await fetch(`${base}/api/cases`, { method: "POST", body: "{}" })).status, 415);
+});
+test("the diary is public and holds no personal details", async () => {
+  const r = await fetch(`${base}/api/diary`);
+  assert.equal(r.status, 200);
+  const text = await r.text();
+  assert.deepEqual(JSON.parse(text), { canWatch: true, mornings: [] });
+  assert.doesNotMatch(text, /ada|example/);
+});
+test("other websites cannot read or change a case", async () => {
+  const r = await post("/api/case/open", {}, "guess");
+  assert.equal(r.headers.get("access-control-allow-origin"), null);
+  assert.equal((await fetch(`${base}/api/case/open`, { method: "OPTIONS" })).headers.get("access-control-allow-headers"), null);
 });

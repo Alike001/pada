@@ -34,7 +34,7 @@ export function check(input: Input, today: Day): Check {
   if (country !== "NG" && country !== "IN") throw new Error("country must be NG or IN");
   if (debited !== "yes" && debited !== "no" && debited !== "unsure") throw new Error("debited must be yes, no or unsure");
 
-  const nothingToSend = { today, maySendToday: false, action: "none", dateMayMove: false, days: [], message: null } as const;
+  const nothingToSend = { today, maySendToday: false, action: "none" as const, dateMayMove: false, days: [], message: null } satisfies Partial<Check>;
   if (debited === "no") {
     return {
       ...nothingToSend,
@@ -55,7 +55,11 @@ export function check(input: Input, today: Day): Check {
   const amount = input.amount ? Number(input.amount) : undefined;
   if (amount !== undefined && !(amount > 0 && Number.isFinite(amount))) throw new Error("amount must be a number above 0");
 
-  const c: Case & { amount?: number } = { country, sentOn, complainedOn, amount };
+  return view({ country, sentOn, complainedOn, amount }, today);
+}
+
+/** Everything a person needs to see about a case today. */
+export function view(c: Case & { amount?: number }, today: Day): Check {
   const decision = decide(c, today);
   return {
     today,
