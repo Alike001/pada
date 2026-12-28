@@ -16,6 +16,7 @@ export const PAGES: Record<string, Page> = {
   "/start": { title: "Check my transfer: Pada", description: "Answer a few short questions and find out what to do today.", file: "start", script: "start" },
   "/live": { title: "Pada at work", description: "What Pada did each morning, and one real case.", file: "live", script: "live" },
   "/proof": { title: "Check Pada yourself", description: "The official rules behind every answer, and a way to test them.", file: "proof", script: "proof" },
+  "/keeper": { title: "The rule keeper: Pada", description: "When an official rule page changes, a named person must read it before Pada writes to anyone.", file: "keeper", script: "keeper" },
   "/questions": { title: "Questions about Pada", description: "Privacy, limits and what Pada can and can't do.", file: "questions" },
   "/case": { title: "Your case: Pada", description: "Your private Pada case.", file: "case", script: "case", private: true },
 };

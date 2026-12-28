@@ -3,6 +3,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { stripTypeScriptTypes } from "node:module";
 import { addDays } from "./calendar.ts";
 import { check, todayIn, view, type Input } from "./check.ts";
+import { readCookie, sessions, type Keepers } from "./keeper.ts";
 import { live } from "./live.ts";
 import { readMail, type Inbox } from "./mailbox.ts";
 import { PAGES, renderPage } from "./pages.ts";
@@ -20,8 +21,9 @@ function loadSite(): Map<string, { type: string; body: Buffer | string }> {
   const site = new Map<string, { type: string; body: Buffer | string }>();
   for (const path of Object.keys(PAGES)) site.set(path, { type: "text/html; charset=utf-8", body: renderPage(path) });
   site.set("/style.css", { type: "text/css; charset=utf-8", body: read("../public/style.css") });
-  for (const script of ["home", "start", "live", "proof", "case", "result", "proofs", "mine", "snow", "notes", "days"]) site.set(`/${script}.js`, { type: JS, body: read(`../public/${script}.js`) });
+  for (const script of ["home", "start", "live", "proof", "case", "result", "proofs", "mine", "snow", "notes", "days", "keeper", "file"]) site.set(`/${script}.js`, { type: JS, body: read(`../public/${script}.js`) });
   for (const photo of ["waiting", "guessing", "asking", "happy"]) site.set(`/photos/${photo}.webp`, { type: "image/webp", body: read(`../public/photos/${photo}.webp`) });
+  for (const logo of ["fly", "agentmail", "box", "deepgram", "workos"]) site.set(`/logos/${logo}.svg`, { type: "image/svg+xml", body: read(`../public/logos/${logo}.svg`) });
   site.set("/icon.svg", { type: "image/svg+xml", body: read("../public/icon.svg") });
   for (const font of ["body", "body-bold", "body-ext", "body-ext-bold", "sign", "danfo"]) {
     site.set(`/fonts/${font}.woff2`, { type: "font/woff2", body: read(`../public/fonts/${font}.woff2`) });
@@ -40,7 +42,7 @@ const HEADERS = {
 };
 
 /** Without an `address`, Pada has no mailbox and offers no email. */
-type App = { now: () => Date; store: Store; send: Send; site: string; address?: string; inbox?: Inbox; vault?: Vault; hear?: Hear };
+type App = { now: () => Date; store: Store; send: Send; site: string; address?: string; inbox?: Inbox; vault?: Vault; hear?: Hear; keepers?: Keepers };
 const MAIL_EVERY_MS = 10_000;
 const MILESTONES: Milestone[] = ["complained", "pushed", "escalated", "refunded"];
 const MAX_BODY = 10_000;
@@ -109,7 +111,7 @@ const onlyText = (body: Record<string, unknown>): Input =>
 
 const hideEmail = (email: string) => `${email[0]}••${email.slice(email.indexOf("@"))}`;
 
-export function app({ now, store, send, site: home, address, inbox, vault, hear }: App) {
+export function app({ now, store, send, site: home, address, inbox, vault, hear, keepers }: App) {
   const site = loadSite();
   let readAt = 0;
   let reading: Promise<void> | undefined;
@@ -190,6 +192,51 @@ export function app({ now, store, send, site: home, address, inbox, vault, hear 
     json(res, 200, { words });
   }
 
+  const signedIn = sessions(now);
+  const keeperOf = (req: IncomingMessage) => signedIn.find(readCookie(req.headers.cookie, "pada_keeper"));
+  const cookie = (name: string, value: string, seconds: number, path: string) =>
+    `${name}=${value}; HttpOnly; ${home.startsWith("https:") ? "Secure; " : ""}SameSite=Lax; Path=${path}; Max-Age=${seconds}`;
+  const goTo = (res: ServerResponse, to: string, cookies: string[]) => {
+    res.writeHead(302, { ...HEADERS, location: to, "cache-control": "no-store", "set-cookie": cookies });
+    res.end();
+  };
+
+  /** The way in for keepers. WorkOS sends them back here with a code that works once. */
+  async function enter(path: string, query: string, req: IncomingMessage, res: ServerResponse) {
+    if (!keepers) throw new HttpError(404, "not found");
+    if (path === "/keeper/in") {
+      const { to, state, verifier } = keepers.door.start();
+      return goTo(res, to, [cookie("pada_door", `${state}.${verifier}`, 600, "/keeper")]);
+    }
+    const shut = cookie("pada_door", "", 0, "/keeper");
+    const given = new URLSearchParams(query);
+    const [state, verifier] = (readCookie(req.headers.cookie, "pada_door") ?? "").split(".");
+    const code = given.get("code");
+    if (!state || !verifier || !code || given.get("state") !== state) return goTo(res, "/keeper#again", [shut]);
+    try {
+      const token = signedIn.begin(await keepers.door.who(code, verifier));
+      return goTo(res, "/keeper", [shut, cookie("pada_keeper", token, 3600, "/")]);
+    } catch (error) {
+      console.error("keeper not let in:", (error as Error).message);
+      return goTo(res, "/keeper#again", [shut]);
+    }
+  }
+
+  /** A keeper read a changed page and says the rule is the same. */
+  async function keep(path: string, req: IncomingMessage, res: ServerResponse) {
+    const body = await readJson(req);
+    if (path === "/api/keeper/out") {
+      signedIn.end(readCookie(req.headers.cookie, "pada_keeper"));
+      return json(res, 200, { signedIn: false });
+    }
+    if (path !== "/api/keeper/confirm") throw new HttpError(404, "not found");
+    const id = keeperOf(req);
+    if (!id) throw new HttpError(401, "Sign in first.");
+    if (!keepers?.ids.includes(id)) throw new HttpError(403, "You are signed in, but you are not one of Pada's keepers.");
+    if (!store.confirmPage(String(body.url), String(body.mark), id, todayIn("NG", now()))) throw new HttpError(409, "The page has changed again, or is already confirmed. Reload and read it once more.");
+    json(res, 200, { confirmed: true });
+  }
+
   async function change(path: string, req: IncomingMessage, res: ServerResponse) {
     const body = await readJson(req);
     if (path === "/api/cases") {
@@ -237,7 +284,11 @@ export function app({ now, store, send, site: home, address, inbox, vault, hear 
     json(res, 200, show(key, store.find(key)!));
   }
 
-  function look(path: string, query: string, res: ServerResponse) {
+  function look(path: string, query: string, req: IncomingMessage, res: ServerResponse) {
+    if (path === "/api/keeper") {
+      const id = keeperOf(req);
+      return json(res, 200, { canSignIn: Boolean(keepers), signedIn: Boolean(id), ...(id ? { keeper: keepers!.ids.includes(id), id } : {}) });
+    }
     if (path === "/api/check") {
       const input = Object.fromEntries(new URLSearchParams(query));
       try {
@@ -249,16 +300,18 @@ export function app({ now, store, send, site: home, address, inbox, vault, hear 
     if (path === "/api/diary") return json(res, 200, { canWatch: Boolean(address), mornings: store.diary(), sources: store.sources() }, true);
     const file = site.get(path);
     if (!file) return json(res, 404, { error: "not found" });
-    res.writeHead(200, { ...HEADERS, "content-type": file.type, "cache-control": /^\/(fonts|photos)\//.test(path) ? "public, max-age=604800" : "no-cache" });
+    res.writeHead(200, { ...HEADERS, "content-type": file.type, "cache-control": /^\/(fonts|photos|logos)\//.test(path) ? "public, max-age=604800" : "no-cache" });
     res.end(file.body);
   }
 
   return createServer(async (req, res) => {
     const [path = "/", query = ""] = (req.url ?? "/").split(/\?(.*)/s);
     try {
-      if (req.method === "GET" || req.method === "HEAD") look(path, query, res);
+      if (req.method === "GET" && (path === "/keeper/in" || path === "/keeper/back")) await enter(path, query, req, res);
+      else if (req.method === "GET" || req.method === "HEAD") look(path, query, req, res);
       else if (req.method === "POST" && path === "/api/case/proof/add") await addPicture(query, req, res);
       else if (req.method === "POST" && path === "/api/case/hear") await listen(req, res);
+      else if (req.method === "POST" && path.startsWith("/api/keeper/")) await keep(path, req, res);
       else if (req.method === "POST") await change(path, req, res);
       else throw new HttpError(405, "Use GET or POST.");
     } catch (error) {

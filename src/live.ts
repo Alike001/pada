@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { box } from "./box.ts";
+import { workos, type Keepers } from "./keeper.ts";
 import { agentMail, agentMailInbox } from "./mail.ts";
 import type { Inbox } from "./mailbox.ts";
 import type { Vault } from "./proof.ts";
@@ -15,7 +16,12 @@ export function live() {
   const address = process.env.PADA_INBOX || undefined;
   const vault: Vault | undefined = address ? box(connector("box")) : undefined; // both exist only on the Sprite
   const hear = address ? deepgram(connector("deepgram")) : undefined;
-  return { address, store: openStore(`${folder}/pada.db`), ...mail(address), vault, hear, site: process.env.PADA_SITE ?? "http://localhost:8080" };
+  const site = process.env.PADA_SITE ?? "http://localhost:8080";
+  const client = process.env.PADA_WORKOS;
+  const keepers: Keepers | undefined = client
+    ? { door: workos({ client, back: `${site}/keeper/back` }), ids: (process.env.PADA_KEEPERS ?? "").split(",").filter(Boolean) }
+    : undefined;
+  return { address, store: openStore(`${folder}/pada.db`), ...mail(address), vault, hear, site, keepers };
 }
 
 /** Asks the Sprite where a connector is, the first time it is needed. */

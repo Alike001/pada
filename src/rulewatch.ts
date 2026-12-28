@@ -2,7 +2,8 @@ import { createHash } from "node:crypto";
 import { RULES, type RuleId } from "./rules.ts";
 
 export type Source = { url: string; rules: RuleId[]; sentences?: string[]; sha256?: string };
-export type Seen = { url: string; rules: RuleId[]; state: "same" | "changed" | "unreachable" };
+export type Seen = { url: string; rules: RuleId[]; state: "same" | "changed" | "unreachable"; mark?: string };
+/** `mark` is a fingerprint of the page that was read, so a person confirms one exact page. */
 export type Get = (url: string) => Promise<Uint8Array>;
 
 /** The exact official words each rule rests on. A PDF is compared whole. */
@@ -27,10 +28,13 @@ const plain = (page: Uint8Array) =>
     .replace(/&[#\w]+;/g, (entity) => ENTITIES[entity] ?? entity)
     .replace(/\s+/g, " ");
 
-function holds(source: Source, page: Uint8Array): boolean {
-  if (source.sha256) return createHash("sha256").update(page).digest("hex") === source.sha256;
-  const text = plain(page);
-  return source.sentences!.every((sentence) => text.includes(sentence));
+const print = (page: Uint8Array | string) => createHash("sha256").update(page).digest("hex");
+
+function read(source: Source, page: Uint8Array): Pick<Seen, "state" | "mark"> {
+  const text = source.sha256 ? "" : plain(page);
+  const mark = print(source.sha256 ? page : text);
+  const same = source.sha256 ? mark === source.sha256 : source.sentences!.every((sentence) => text.includes(sentence));
+  return { state: same ? "same" : "changed", mark };
 }
 
 /** Opens every official page and checks that the words Pada relies on are still there. */
@@ -39,7 +43,7 @@ export function inspect(get: Get): Promise<Seen[]> {
     SOURCES.map(async (source) => {
       const { url, rules } = source;
       try {
-        return { url, rules, state: holds(source, await get(url)) ? ("same" as const) : ("changed" as const) };
+        return { url, rules, ...read(source, await get(url)) };
       } catch {
         return { url, rules, state: "unreachable" as const };
       }

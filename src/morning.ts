@@ -9,7 +9,7 @@ import { morning } from "./watch.ts";
 const now = new Date();
 const { store, send, inbox, vault } = live();
 store.noteSources(await inspect(download), todayIn("NG", now));
-const changed = new Set(store.sources().filter((s) => s.state === "changed").flatMap((s) => s.rules));
+const changed = store.held();
 if (inbox) await readMail(store, inbox, send, now).catch((error) => console.error("inbox not read:", error.name));
 if (vault) await tidyProof(store, vault, todayIn("NG", now));
 const { watching, sent } = await morning(store, send, now, changed);

@@ -77,7 +77,7 @@ function timeline(c) {
   ].filter(([day]) => day).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
 }
 
-function cover(c, attached) {
+export function cover(c, attached) {
   const { canvas, pen, write, gap, at } = sheet();
   const amount = c.amount ? `${c.country === "NG" ? "₦" : "₹"}${c.amount.toLocaleString(c.country === "NG" ? "en-NG" : "en-IN")}` : "";
   write(amount ? `Failed transfer of ${amount}` : "Failed transfer", { size: 96, bold: true, face: "Shoulders", colour: "#232c86", after: 10 });
@@ -113,7 +113,7 @@ function picturePage(picture, title) {
 }
 
 /** Calls and chats, on as many pages as they need. */
-function notePages(notes, title) {
+export function notePages(notes, title) {
   const pages = [];
   let page;
   const turn = (heading) => {

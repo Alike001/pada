@@ -2,6 +2,7 @@ import { ahead, todayIn } from "/rules/check.ts";
 import { answer, longDate, play, weekday } from "/rules/explain.ts";
 import { explainReply, readReply } from "/rules/reply.ts";
 import "/days.js";
+import "/file.js";
 import { $, el, fitBridge, moveBus, verdict } from "/result.js";
 
 const REAL = { country: "NG", sentOn: "2026-12-24", complainedOn: "2026-12-24", amount: 5000 };
@@ -209,5 +210,5 @@ fitBridge($("scene"), frames, frames[0].day, () => at);
 fetch("/api/diary").then((r) => r.json()).then(({ sources }) => {
   if (!sources.length) return;
   const day = longDate(sources.map((s) => s.day).sort()[0]).slice(0, -5);
-  if (sources.every((s) => s.state === "same")) $("checked").textContent = `Last read on ${day}: same words. If a page changes, Pada holds its reminders until a person has read it.`;
+  if (sources.every((s) => s.state === "same" || s.confirmedOn)) $("checked").textContent = `Last read on ${day}: same words. If a page changes, Pada holds its reminders until a person has read it.`;
 }).catch(() => {}); // the sentence already there is still true

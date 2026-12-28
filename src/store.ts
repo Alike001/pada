@@ -47,7 +47,8 @@ const SCHEMA = `
     id INTEGER PRIMARY KEY, case_id TEXT NOT NULL REFERENCES cases(id) ON DELETE CASCADE,
     day TEXT NOT NULL, how TEXT NOT NULL, salt TEXT NOT NULL, sealed TEXT NOT NULL
   ) STRICT;
-  CREATE TABLE IF NOT EXISTS sources (url TEXT PRIMARY KEY, rules TEXT NOT NULL, state TEXT NOT NULL, day TEXT NOT NULL) STRICT;
+  CREATE TABLE IF NOT EXISTS sources (url TEXT PRIMARY KEY, rules TEXT NOT NULL, state TEXT NOT NULL, day TEXT NOT NULL, mark TEXT) STRICT;
+  CREATE TABLE IF NOT EXISTS confirmed (url TEXT NOT NULL, mark TEXT NOT NULL, day TEXT NOT NULL, keeper TEXT NOT NULL, PRIMARY KEY (url, mark)) STRICT;
 `;
 
 /** Pada's memory. The private link is the only key to a case, and only its hash is kept. */
@@ -58,6 +59,7 @@ export function openStore(path: string) {
   db.exec(SCHEMA);
   // Files made before email codes don't have this column yet.
   if (!db.prepare("SELECT 1 FROM pragma_table_info('cases') WHERE name = 'code_hash'").get()) db.exec("ALTER TABLE cases ADD COLUMN code_hash TEXT");
+  if (!db.prepare("SELECT 1 FROM pragma_table_info('sources') WHERE name = 'mark'").get()) db.exec("ALTER TABLE sources ADD COLUMN mark TEXT");
 
   const watched = (row: any): Watched => ({
     id: row.id,
@@ -174,12 +176,22 @@ export function openStore(path: string) {
 
     /** Remembers the last clear look at each official page. A page that is down changes nothing. */
     noteSources(seen: Seen[], day: Day): void {
-      for (const { url, rules, state } of seen) {
-        if (state !== "unreachable") db.prepare("INSERT OR REPLACE INTO sources VALUES (?, ?, ?, ?)").run(url, JSON.stringify(rules), state, day);
+      for (const { url, rules, state, mark } of seen) {
+        if (state !== "unreachable") db.prepare("INSERT OR REPLACE INTO sources (url, rules, state, day, mark) VALUES (?, ?, ?, ?, ?)").run(url, JSON.stringify(rules), state, day, mark ?? null);
       }
     },
-    sources(): { url: string; rules: RuleId[]; state: "same" | "changed"; day: Day }[] {
-      return db.prepare("SELECT * FROM sources ORDER BY url").all().map((row: any) => ({ ...row, rules: JSON.parse(row.rules) }));
+    /** `confirmedOn` is the day a keeper read this exact changed page. Who it was stays private. */
+    sources(): { url: string; rules: RuleId[]; state: "same" | "changed"; day: Day; mark: string | null; confirmedOn: Day | null }[] {
+      return db.prepare("SELECT s.*, c.day AS confirmedOn FROM sources s LEFT JOIN confirmed c ON c.url = s.url AND c.mark = s.mark ORDER BY s.url")
+        .all().map((row: any) => ({ ...row, rules: JSON.parse(row.rules) }));
+    },
+    /** Rules on a changed page that no keeper has confirmed. Pada sends nothing that rests on them. */
+    held(): Set<RuleId> {
+      return new Set(this.sources().filter((s) => s.state === "changed" && !s.confirmedOn).flatMap((s) => s.rules));
+    },
+    /** False means the page is not the one Pada saw last, or it needs no confirming. */
+    confirmPage(url: string, mark: string, keeper: string, day: Day): boolean {
+      return db.prepare("INSERT OR IGNORE INTO confirmed SELECT url, mark, ?, ? FROM sources WHERE url = ? AND mark = ? AND state = 'changed'").run(day, keeper, url, mark).changes === 1;
     },
 
     /** Counts a link about to be sent. Only a hash of the address is kept, for one day. */
@@ -210,7 +222,7 @@ export function openStore(path: string) {
       return db.prepare("SELECT * FROM diary ORDER BY day DESC LIMIT ?").all(limit).map((row: any) => ({ ...row, reasons: JSON.parse(row.reasons) }));
     },
     /** Everything on disk, for the test that proves private links are not there. */
-    dump: () => ["cases", "notices", "invites", "diary", "replies", "proofs", "notes", "sources"].map((table) => db.prepare(`SELECT * FROM ${table}`).all()),
+    dump: () => ["cases", "notices", "invites", "diary", "replies", "proofs", "notes", "sources", "confirmed"].map((table) => db.prepare(`SELECT * FROM ${table}`).all()),
     close: () => db.close(),
   };
 }

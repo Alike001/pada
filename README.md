@@ -32,12 +32,12 @@ On the home page you can feel the problem first: press Send on the pretend phone
 
 - **No AI decides when to act.** Fixed rules in [`src/decide.ts`](src/decide.ts) do. Each limit in [`src/rules.ts`](src/rules.ts) links to the official page it was read from.
 - **Your browser runs the same rule files as the server.** The proof page compares both answers.
-- **It watches its own rules.** Each morning it opens the official pages and checks that the words it relies on are still there. If they change, it holds its reminders.
+- **It watches its own rules.** Each morning it opens the official pages and checks that the words it relies on are still there. If they change, it holds its reminders until a named keeper signs in with WorkOS, reads that exact page and confirms it. If it changes again, it holds again. Pada stores no name, email or WorkOS key for them.
 - **Nobody can peek at your proof.** The browser locks each picture (AES-256-GCM) before it is sent. Box holds the locked file, Pada holds one half of the key, and the private link is the other half, which Pada never stores. Deleting a case destroys Pada's half, so the copy in Box can never be opened again. Pada keeps its own locked copy until a check on a later day proves Box has the same bytes.
 - **Emails are information, not instructions.** Pada reads mail only from the proven address on a case, matches it against fixed patterns, deletes it, and keeps only the result.
 - **Nothing is sent twice.** A reminder is recorded before it is sent. If the result is unclear, Pada does not try again, and tells you on your private page.
 - **A public diary** shows what Pada did each morning, without names, emails or amounts.
-- **No passwords.** Your own browser remembers your case, and “My case” on every page opens it. The server stores only a hash of its key. Reminders start only after someone opens the link sent to that address, so nobody can sign up a stranger.
+- **No sign-in for you.** Your own browser remembers your case, and “My case” on every page opens it. The server stores only a hash of its key. Reminders start only after someone opens the link sent to that address, so nobody can sign up a stranger.
 
 ## Why this needs a Sprite
 
@@ -49,6 +49,8 @@ On the home page you can feel the problem first: press Send on the pretend phone
 | Somewhere safe for proof pictures | The Box connector stores files that were locked in the browser |
 | To write down what the bank said on a call | The Deepgram connector turns speech into words. Pada never keeps the recording |
 | A page anyone can open | The Sprite's own URL, which wakes it on a visit |
+
+One job sits outside the Sprite: [WorkOS AuthKit](https://workos.com) checks who may confirm a changed rule, at [the keeper’s desk](https://pada-cairh.sprites.app/keeper).
 
 ## Ask Pada from another agent
 
@@ -67,7 +69,7 @@ npm test
 node src/server.ts
 ```
 
-Open http://localhost:8080. To publish to your own Sprite, connect AgentMail (and Box, for proof pictures) in Fly, put your inbox in `.env` as `PADA_INBOX=name@agentmail.to`, then run `./deploy.sh your-sprite`. Without an inbox, everything works except the emails.
+Open http://localhost:8080. To publish to your own Sprite, connect AgentMail (and Box, for proof pictures) in Fly, put your inbox in `.env` as `PADA_INBOX=name@agentmail.to`, then run `./deploy.sh your-sprite`. Without an inbox, everything works except the emails. For the keeper’s desk, add `PADA_WORKOS=client_...` and `PADA_KEEPERS=user_...`, and allow `https://your-site/keeper/back` in WorkOS.
 
 | Path | |
 |---|---|

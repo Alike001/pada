@@ -397,31 +397,61 @@ footer p + p { margin-top: .4rem; color: #c5caf3; }
 .pinned .leaf-body.pic > img { height: 0; min-height: 100%; }
 .onward { padding-top: 0; }
 
-/* Why it matters, what a case does, and who helps. */
-:is(.why, .does, .crew) h2 { font: 800 clamp(2.7rem, 5.4vw, 4.4rem)/1 Shoulders, Impact, sans-serif; letter-spacing: 0; }
-.why { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 2rem clamp(2rem, 6vw, 5rem); max-width: calc(72rem + 2 * var(--edge)); margin: 0 auto; align-items: center; }
-.why > * { margin: 0; }
-.why > div:first-child p { margin-top: 1.1rem; font-size: 1.2rem; max-width: 34em; }
-.why dl { margin: 0; }
-.why dl > div { border-top: .3rem solid var(--ink); padding: .8rem 0 1.4rem; }
-.why dt { font: 800 clamp(3.4rem, 6.4vw, 5.2rem)/1 Shoulders, Impact, sans-serif; }
-.why dd { margin: .2rem 0 0; font-size: 1.15rem; }
-.why .fine { color: var(--ink); }
-.does { background: var(--paper); }
-.does ul { list-style: none; padding: 0; margin-block: 2rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0 clamp(2rem, 5vw, 4rem); }
-.does li { border-top: 2px solid var(--ink); padding: 1.1rem 0 1.8rem; }
-.does h3 { font-size: 1.35rem; }
-.does li p { margin-top: .3rem; max-width: 34em; }
-.does .actions { margin-bottom: 0; }
-/* The side of the danfo: one helper in each window. */
-.crew { background: linear-gradient(var(--ink), var(--ink)) 0 calc(100% - 2.2rem) / 100% .9rem no-repeat, linear-gradient(var(--ink), var(--ink)) 0 calc(100% - .7rem) / 100% .5rem no-repeat, var(--marigold); padding-bottom: clamp(6rem, 9vw, 7.5rem); }
-.crew > p { margin-top: .9rem; font-size: 1.2rem; }
-.windows { list-style: none; padding: 0; margin-top: 2rem; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem; }
-.windows li { background: var(--paper); border: .3rem solid var(--ink); border-radius: .9rem .9rem .3rem .3rem; padding: 1.3rem 1.2rem 1.5rem; }
-.windows h3 { font: 800 2rem/1 Shoulders, Impact, sans-serif; }
-.windows p { margin-top: .5rem; }
-@media (max-width: 63.99rem) { .windows { grid-template-columns: 1fr 1fr; } }
-@media (max-width: 40rem) { .why, .does ul, .windows { grid-template-columns: minmax(0, 1fr); } }
+/* Why it matters: money returned, drawn to scale as bundles of notes. */
+:is(.why, .file, .crew) h2 { font: 800 clamp(2.7rem, 5.4vw, 4.6rem)/1 Shoulders, Impact, sans-serif; letter-spacing: 0; }
+.why, .file { display: grid; gap: 2.5rem clamp(2rem, 6vw, 5rem); }
+:is(.why, .file) > * { margin: 0; max-width: none; width: 100%; }
+:is(.why, .file) .tell p, .crew .tell p { font-size: 1.2rem; max-width: 34em; }
+.why { --side: max(var(--edge), calc(50vw - 36rem)); padding-inline: var(--side); grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; background: var(--adire); color: #fff; }
+.why a { color: #fff; }
+.why :focus-visible { outline-color: var(--marigold); }
+.why figcaption { font-weight: 700; font-size: 1.15rem; }
+.stacks { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; align-items: end; margin: 1.4rem 0 1.2rem; }
+.stack { display: block; height: 17rem; margin-bottom: .7rem; background: linear-gradient(90deg, transparent 40%, #fff6dc 40% 60%, transparent 60%), repeating-linear-gradient(var(--marigold) 0 .85rem, #b97a00 .85rem 1rem); }
+.stack.half { height: 8.59rem; } /* 9.66 / 19.12 of the full stack */
+.stacks strong { display: block; font: 800 clamp(1.8rem, 3.4vw, 2.7rem)/1.1 Shoulders, Impact, sans-serif; }
+.why .fine { color: #fff; }
+
+/* The lock you can try, and the paper it ends up on. */
+.file { --side: max(var(--edge), calc(50vw - 36rem)); padding-inline: var(--side); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); background: var(--paper); align-items: start; grid-template-rows: auto 1fr; }
+.file .papers { grid-column: 2; grid-row: 1 / 3; }
+.try { display: grid; }
+.lined { border: 2px solid var(--ink); padding: 1rem 1.2rem; }
+.lined label { font-weight: 700; display: block; }
+.lined textarea { display: block; width: 100%; margin-top: .4rem; border: 0; padding: 0; resize: vertical; font: inherit; font-size: 1.15rem; line-height: 2rem; min-height: 6rem; color: var(--ink); background: repeating-linear-gradient(transparent 0 calc(2rem - 1px), #d5d8ea calc(2rem - 1px) 2rem) local; }
+.locked { background: var(--ink); color: #fff; padding: 1rem 1.2rem 1.2rem; }
+.locked p { font-weight: 700; color: var(--marigold); }
+.locked output { display: block; margin-top: .4rem; min-height: 6.6rem; overflow-wrap: anywhere; line-height: 1.45; }
+.try .fine { margin-top: .8rem; color: var(--ink); }
+.sheets { position: relative; aspect-ratio: 1 / 1.02; margin-bottom: 1.6rem; }
+.sheets canvas { position: absolute; width: 68%; height: auto; border: 1px solid #b9bccf; box-shadow: 0 .5rem 1.4rem #16162b2e; }
+.sheets canvas:first-child { left: 0; top: 0; transform: rotate(-2deg); }
+.sheets canvas:last-child { right: 1%; bottom: 0; width: 82%; aspect-ratio: 1 / .5; object-fit: cover; object-position: top; transform: rotate(2deg); }
+.papers .actions { margin: 1.4rem 0 0; }
+
+/* The danfo that carries Pada: one helper in each window. */
+.crew { overflow: hidden; padding-bottom: 0; background: linear-gradient(transparent calc(100% - 2.6rem), #2a2a3c calc(100% - 2.6rem)), linear-gradient(var(--haze), #ffd970); }
+.crew .tell p { margin-top: .9rem; }
+.bus { position: relative; margin-top: 2.4rem; margin-bottom: 1.3rem; padding: 1.5rem 1.5rem 6.6rem; border-radius: 1.6rem 4.5rem .8rem .8rem; background: linear-gradient(var(--ink), var(--ink)) 0 calc(100% - 3.9rem) / 100% .9rem no-repeat, linear-gradient(var(--ink), var(--ink)) 0 calc(100% - 2.7rem) / 100% .45rem no-repeat, var(--marigold); }
+.bus::before, .bus::after { content: ""; position: absolute; bottom: -1.5rem; width: 5.6rem; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #c9cad8 0 26%, var(--ink) 27%); }
+.bus::before { left: 11%; }
+.bus::after { right: 11%; }
+.bus ul { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .7rem; }
+.bus li { background: var(--paper); border: .25rem solid var(--ink); border-radius: .7rem .7rem .3rem .3rem; padding: 1.2rem 1rem 1.3rem; }
+.bus li:last-child { border-top-right-radius: 3rem; }
+.bus img { display: block; height: 1.6rem; width: auto; max-width: 88%; object-fit: contain; object-position: left; }
+.bus li:first-child { display: grid; grid-template-columns: auto 1fr; align-items: center; align-content: start; column-gap: .4rem; }
+.bus li:first-child img { height: 2.1rem; margin: -.25rem 0; max-width: none; }
+.bus b { font: 800 1.9rem/1.6rem Shoulders, Impact, sans-serif; color: #24175b; }
+.bus li:first-child p { grid-column: 1 / 3; }
+.bus p { margin-top: .9rem; font-size: 1rem; line-height: 1.45; }
+.page-keeper .rules { margin-bottom: 0; }
+.page-keeper section > h2 { font: 800 clamp(2.4rem, 4.4vw, 3.6rem)/1 Shoulders, Impact, sans-serif; letter-spacing: 0; color: var(--ink); }
+.page-keeper .gate { padding-top: 0; }
+#gate { margin-top: 1.2rem; display: grid; gap: .8rem; justify-items: start; }
+@media (max-width: 63.99rem) { .bus ul { grid-template-columns: repeat(6, minmax(0, 1fr)); } .bus li { grid-column: span 2; } .bus li:nth-child(n+4) { grid-column: span 3; } }
+@media (max-width: 56rem) { .why, .file { grid-template-columns: minmax(0, 1fr); } .file .papers { grid-column: 1; grid-row: auto; } }
+@media (max-width: 40rem) { .bus { padding-inline: .8rem; margin-inline: -.6rem; border-radius: 1.2rem 2.6rem .8rem .8rem; } .bus ul { grid-template-columns: minmax(0, 1fr); gap: .5rem; } .bus li, .bus li:nth-child(n+4) { grid-column: auto; padding: 1rem; } .bus li:last-child { border-top-right-radius: .7rem; } .bus p { margin-top: .5rem; } .bus::before, .bus::after { width: 4.4rem; } .stack { height: 13rem; } .stack.half { height: 6.57rem; } }
 
 /* One question at a time */
 .quiet-title { font: 700 1.125rem/1.4 Atkinson, sans-serif; color: var(--soft); }

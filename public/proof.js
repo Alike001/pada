@@ -39,7 +39,8 @@ fetch("/api/diary").then((r) => r.json()).then(({ sources }) => {
     const seen = sources.find((s) => s.url === rule.url);
     if (!seen) continue;
     const same = seen.state === "same";
-    row.append(el("p", { className: same ? "same" : "error", textContent: same ? `Pada checked again on ${longDate(seen.day)}: same words` : `The page changed on ${longDate(seen.day)}. Reminders are on hold.` }));
+    const read = !same && seen.confirmedOn;
+    row.append(el("p", { className: same || read ? "same" : "error", textContent: same ? `Pada checked again on ${longDate(seen.day)}: same words` : read ? `The page changed. A person read it on ${longDate(read)} and confirmed the rule.` : `The page changed on ${longDate(seen.day)}. Reminders are on hold.` }));
   }
 }).catch(() => {}); // the rules above still stand with the date we read them
 
