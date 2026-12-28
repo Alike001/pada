@@ -3,6 +3,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { stripTypeScriptTypes } from "node:module";
 import { check, todayIn, view, type Input } from "./check.ts";
 import { live } from "./live.ts";
+import { PAGES, renderPage } from "./pages.ts";
 import type { Milestone, Store, Watched } from "./store.ts";
 import { invite, Refused, type Send } from "./watch.ts";
 
@@ -12,16 +13,15 @@ const JS = "text/javascript; charset=utf-8";
 /** Every file the site can serve. Anything not listed here does not exist. */
 function loadSite(): Map<string, { type: string; body: Buffer | string }> {
   const site = new Map<string, { type: string; body: Buffer | string }>();
-  site.set("/", { type: "text/html; charset=utf-8", body: read("../public/index.html") });
+  for (const path of Object.keys(PAGES)) site.set(path, { type: "text/html; charset=utf-8", body: renderPage(path) });
   site.set("/style.css", { type: "text/css; charset=utf-8", body: read("../public/style.css") });
-  site.set("/case", { type: "text/html; charset=utf-8", body: read("../public/case.html") });
-  for (const script of ["page", "case", "result"]) site.set(`/${script}.js`, { type: JS, body: read(`../public/${script}.js`) });
+  for (const script of ["home", "start", "live", "proof", "case", "result"]) site.set(`/${script}.js`, { type: JS, body: read(`../public/${script}.js`) });
   site.set("/icon.svg", { type: "image/svg+xml", body: read("../public/icon.svg") });
   for (const font of ["body", "body-bold", "body-ext", "body-ext-bold", "numerals"]) {
     site.set(`/fonts/${font}.woff2`, { type: "font/woff2", body: read(`../public/fonts/${font}.woff2`) });
   }
   // The browser runs the same rule files the server does, so anyone can check them.
-  for (const file of ["calendar", "rules", "decide", "explain", "message", "check"]) {
+  for (const file of ["calendar", "rules", "decide", "explain", "message", "check", "bridge"]) {
     site.set(`/rules/${file}.ts`, { type: JS, body: stripTypeScriptTypes(read(`./${file}.ts`).toString()) });
   }
   return site;

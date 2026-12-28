@@ -1,4 +1,4 @@
-import { $, renderResult } from "/result.js";
+import { $, drawBridge, renderResult } from "/result.js";
 
 // The key stays after the # in the link, which browsers never send to a server on their own.
 const key = new URLSearchParams(location.hash.slice(1)).get("case") ?? "";
@@ -32,6 +32,8 @@ function show(c) {
   $("status").textContent = c.refundedOn
     ? "Pada has stopped watching this case."
     : `Pada is watching this case and will write to ${c.email}.${unclear ? " One email may not have reached you, so check here for what to do." : ""}`;
+  $("scene").hidden = !c.days.length;
+  if (c.days.length) drawBridge($("scene"), c.days, c.today);
   renderResult($("result"), c);
   $("sent").hidden = !SENT[c.action];
   $("sent").textContent = c.action === "complain" ? "I told my bank" : "I sent it";

@@ -1,21 +1,10 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex">
-<title>Your case: Pada</title>
-<meta name="theme-color" content="#232c86">
-<link rel="icon" href="/icon.svg">
-<link rel="stylesheet" href="/style.css">
-</head>
-<body class="private">
-<div class="hero"><header class="bar"><a class="name" href="/">Pada</a></header></div>
-<main class="case">
+<div class="case">
+  <h1 class="quiet-title">Your case</h1>
   <p id="loading">Opening your case.</p>
   <p class="error" id="error" role="alert" hidden></p>
   <div id="case" hidden>
     <p id="status"></p>
+    <div class="scene" id="scene"></div>
     <div class="result" id="result" aria-live="polite"></div>
     <div class="did">
       <button class="button" id="sent" type="button"></button>
@@ -28,7 +17,4 @@
       <p><button class="button quiet dark" id="delete" type="button">Delete my case</button></p>
     </details>
   </div>
-</main>
-<script type="module" src="/case.js"></script>
-</body>
-</html>
+</div>

@@ -1,0 +1,75 @@
+# Pada
+
+**Transfer failed. Money gone. The bank says wait.** Pada tells you how long to wait, when to push, and shows you the official rule behind it.
+
+Pada is a personal agent that lives on a [Fly.io Sprite](https://fly.io/sprites/). It wakes every morning, looks at each case, and writes to you only on the day there is something to do. *Pada* is Yoruba for "come back".
+
+| | |
+|---|---|
+| Try it | https://pada-cairh.sprites.app/start |
+| See it at work | https://pada-cairh.sprites.app/live |
+| Test its rules | https://pada-cairh.sprites.app/proof |
+
+Built for Fly.io Hack-mas 2026.
+
+## The problem
+
+A bank app says a transfer failed, but the money has left the account. The bank says it is working on it. Push too early and you are told to wait. Push too late and weeks are gone. Few people know the official limits, or that weekends and public holidays don't count towards them in Nigeria.
+
+## What Pada does
+
+1. **Check.** It asks whether money really left. If not, there is nothing to chase.
+2. **Wait.** It counts only the days that count, and shows every one.
+3. **Push.** On the right morning it emails you one short message with your dates and the rule. You read it and send it yourself.
+4. **Go higher.** If it is still not solved, it tells you the day you can go to the regulator.
+
+It covers bank transfers in Nigeria, and UPI and IMPS transfers to another person in India.
+
+## Why you can check it
+
+- **No AI decides when to act.** Fixed rules in [`src/decide.ts`](src/decide.ts) do. Each limit in [`src/rules.ts`](src/rules.ts) links to the official page it was read from.
+- **Your browser runs the same rule files as the server.** The proof page compares both answers.
+- **Nothing is sent twice.** A reminder is recorded before it is sent. If the result is unclear, Pada does not try again, and tells you on your private page.
+- **A public diary** shows what Pada did each morning, without names, emails or amounts.
+- **No passwords.** Your case opens with a private link. Only a hash of its key is stored.
+
+## Why this needs a Sprite
+
+| What Pada needs | What the Sprite gives it |
+|---|---|
+| To wait for weeks and act on one morning | It sleeps between mornings. A Fly automation wakes it at 8:00 in Lagos |
+| To remember each case | SQLite on the Sprite's own disk, kept outside the release |
+| To send email without holding a key | The AgentMail connector adds the key |
+| A page anyone can open | The Sprite's own URL, which wakes it on a visit |
+
+## Ask Pada from another agent
+
+```
+GET https://pada-cairh.sprites.app/api/check?country=NG&debited=yes&sent=2026-12-24&complained=2026-12-24
+```
+
+The answer has `maySendToday`, `because`, `nextDate` and `rule`.
+
+## Run it
+
+You need Node 24 or later. There is nothing to install.
+
+```bash
+npm test
+node src/server.ts
+```
+
+Open http://localhost:8080. To publish to your own Sprite, connect AgentMail in Fly, put your inbox in `.env` as `PADA_INBOX=name@agentmail.to`, then run `./deploy.sh your-sprite`. Without an inbox, everything works except the emails.
+
+| Path | |
+|---|---|
+| `src/calendar.ts`, `rules.ts`, `decide.ts` | Days, limits and the decision |
+| `src/explain.ts`, `message.ts` | The reasons and the messages, in plain words |
+| `src/watch.ts`, `morning.ts` | The agent's morning |
+| `src/store.ts` | Its memory |
+| `src/bridge.ts` | The drawing: one pillar for each day |
+| `public/` | The pages |
+
+## Limits
+
+Pada can't promise a refund, and it isn't legal advice. It is not a bank or a regulator. Holidays in Nigeria are announced during the year, so Pada says when a date could still move.

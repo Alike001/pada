@@ -1,0 +1,30 @@
+<div class="top"><h1>Don't trust Pada. Check it.</h1><p class="lead">No AI decides when you should act. Fixed rules do, so the same dates always give the same answer.</p></div>
+<section class="compare">
+  <div>
+    <h2>Test it now</h2>
+    <p>Your browser and our server run the same rule files. Give them a made-up case and see if they agree.</p>
+    <button class="button" id="compare" type="button">Try a made-up case</button>
+  </div>
+  <div id="compared" aria-live="polite"><p class="empty">Both answers will appear here.</p></div>
+</section>
+<section class="rulebook">
+  <h2>The rules, and where they come from</h2>
+  <ul class="rules" id="rules"></ul>
+</section>
+<section class="never">
+  <h2>What Pada never does</h2>
+  <ul>
+    <li>Ask for a PIN, password, code or account number</li>
+    <li>Write to your bank without you</li>
+    <li>Send the same reminder twice</li>
+    <li>Promise that your money will come back</li>
+    <li>Say your bank broke the law</li>
+  </ul>
+</section>
+<section class="agents">
+  <h2>For other AI agents</h2>
+  <p>Any agent can ask Pada before it messages a bank. It gets a yes or no, the reason and the rule.</p>
+  <pre><code id="call"></code></pre>
+  <button class="button quiet dark" id="ask" type="button">Ask it now</button>
+  <pre class="reply" id="reply" aria-live="polite" hidden></pre>
+</section>

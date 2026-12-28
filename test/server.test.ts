@@ -85,3 +85,23 @@ test("other websites cannot read or change a case", async () => {
   assert.equal(r.headers.get("access-control-allow-origin"), null);
   assert.equal((await fetch(`${base}/api/case/open`, { method: "OPTIONS" })).headers.get("access-control-allow-headers"), null);
 });
+
+test("each page has its own title, the shared menu, and marks where you are", async () => {
+  const titles = new Set<string>();
+  for (const path of ["/", "/start", "/live", "/proof", "/questions", "/case"]) {
+    const r = await fetch(base + path);
+    assert.equal(r.status, 200, path);
+    const html = await r.text();
+    titles.add(html.match(/<title>(.*?)<\/title>/)![1]!);
+    assert.equal(html.match(/<h1/g)?.length, 1, `${path} has one main heading`);
+    assert.match(html, /href="\/start"/);
+    if (["/live", "/proof", "/questions"].includes(path)) assert.match(html, new RegExp(`href="${path}" aria-current="page"`));
+  }
+  assert.equal(titles.size, 6);
+});
+test("every link and file named in a page exists", async () => {
+  for (const path of ["/", "/start", "/live", "/proof", "/questions", "/case"]) {
+    const html = await (await fetch(base + path)).text();
+    for (const [, target] of html.matchAll(/(?:href|src)="(\/[^"#]*)/g)) assert.equal((await fetch(base + target)).status, 200, `${path} points to ${target}`);
+  }
+});

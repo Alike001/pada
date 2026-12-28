@@ -1,0 +1,48 @@
+import { check, todayIn } from "/rules/check.ts";
+import { addDays } from "/rules/calendar.ts";
+import { longDate } from "/rules/explain.ts";
+import { RULES } from "/rules/rules.ts";
+import { $, el, ruleText } from "/result.js";
+
+const pick = (n) => Math.floor(Math.random() * n);
+
+/** Makes up a case, answers it here, asks the server too, and shows both. */
+async function compare() {
+  const country = pick(2) ? "NG" : "IN";
+  const today = todayIn(country, new Date());
+  const sent = addDays(today, -pick(25));
+  const complained = pick(4) ? addDays(sent, pick(4)) : "";
+  const input = { country, debited: "yes", sent, complained: complained > today ? "" : complained };
+  const mine = check(input, today);
+  const box = $("compared");
+  let theirs;
+  try {
+    theirs = await (await fetch(`/api/check?${new URLSearchParams(input)}`)).json();
+  } catch {
+    return box.replaceChildren(el("p", { className: "error", textContent: "The server couldn't be reached. Check your connection and try again." }));
+  }
+  const same = JSON.stringify(mine) === JSON.stringify(theirs);
+  const told = input.complained ? `bank told on ${longDate(input.complained)}` : "bank not told yet";
+  const side = (who, r) => el("div", {}, el("h3", { textContent: who }), el("p", { className: "title", textContent: r.title }), el("p", { textContent: r.because }));
+  box.replaceChildren(
+    el("p", { textContent: `${country === "NG" ? "Nigeria" : "India"}: transfer on ${longDate(sent)}, ${told}.` }),
+    el("div", { className: "sides" }, side("Your browser says", mine), side("Our server says", theirs)),
+    el("p", { className: same ? "same" : "error", textContent: same ? "They match, word for word." : "They don't match. Please don't rely on Pada until this is fixed." }),
+  );
+}
+$("compare").addEventListener("click", compare);
+
+$("rules").append(...Object.values(RULES).map((rule) => el("li", {}, ruleText(rule))));
+
+const url = `${location.origin}/api/check?country=NG&debited=yes&sent=2026-12-24&complained=2026-12-24`;
+$("call").textContent = `GET ${url}`;
+$("ask").addEventListener("click", async () => {
+  const reply = $("reply");
+  try {
+    const { today, title, maySendToday, because, nextDate, rule } = await (await fetch(url)).json();
+    reply.textContent = JSON.stringify({ today, title, maySendToday, because, nextDate, rule }, null, 2);
+  } catch {
+    reply.textContent = "Pada couldn't be reached. Check your connection and ask again.";
+  }
+  reply.hidden = false;
+});

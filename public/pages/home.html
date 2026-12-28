@@ -1,0 +1,79 @@
+<div class="hero">
+  <div class="opening">
+    <div class="pitch">
+      <h1><span>Transfer failed.</span> <span>Money gone.</span> <span>The bank says wait.</span></h1>
+      <p class="lead">Pada tells you how long to wait, when to push, and shows you the official rule behind it.</p>
+      <p class="actions">
+        <a class="button" href="/start">Check my transfer</a>
+        <button class="button quiet" id="play" type="button">Watch two weeks in 30 seconds</button>
+      </p>
+      <p class="fine">Free. No account needed. We never ask for a PIN, password or account number.</p>
+    </div>
+    <section class="demo" aria-label="Simulation of a failed transfer">
+      <div class="calendar" id="calendar">
+        <div class="sheet" id="sheet">
+          <p class="month" id="month">December 2026</p>
+          <p class="number" id="number">24</p>
+          <p class="weekday" id="weekday">Thursday</p>
+          <p class="note" id="note">You complained</p>
+        </div>
+      </div>
+      <p class="verdict" id="verdict" aria-live="polite"><strong>Wait.</strong> The bank's 3 working days end on Thursday 31 December.</p>
+      <div class="tally">
+        <p><strong id="sent">0 messages</strong> sent since the first complaint</p>
+        <button class="button quiet" id="panic" type="button">Send 50 emails now</button>
+      </div>
+      <p class="fine">A simulation that runs Pada's real rules.</p>
+    </section>
+  </div>
+  <div class="scene" id="scene"><!--bridge--></div>
+</div>
+
+<section class="problem">
+  <div class="phone" role="img" aria-label="Illustration of a bank app. A transfer of ₦5,000 shows as failed, a second one as successful, and ₦10,000 has left the account.">
+    <div class="screen" aria-hidden="true">
+      <p class="app">My bank</p>
+      <p class="row"><span>To my other account<small>Thursday 24 December</small></span><span class="bad">₦5,000<small>Failed</small></span></p>
+      <p class="row"><span>To my other account<small>Thursday 24 December</small></span><span class="good">₦5,000<small>Successful</small></span></p>
+      <p class="taken">Taken from the account <strong>₦10,000</strong></p>
+    </div>
+  </div>
+  <div>
+    <h2>The app says failed. The balance says otherwise.</h2>
+    <p>This happened to the maker of Pada over ₦5,000. The bank said it was working on it. But how long is fair, and when should you ask again?</p>
+    <p>Push too early and you are told to wait. Push too late and weeks are gone. Pada knows the right day.</p>
+    <p><a href="/live">See that case today</a></p>
+  </div>
+</section>
+
+<section class="road">
+  <h2>Four stops, one at a time</h2>
+  <ol>
+    <li><h3>Check</h3><p>Did money really leave your account? If not, there is nothing to chase, and Pada says so.</p></li>
+    <li><h3>Wait</h3><p>Weekends and public holidays don't use up the bank's time. Pada counts only the days that do.</p></li>
+    <li><h3>Push</h3><p>On the right morning, you get one short, polite message with your dates and the rule in it.</p></li>
+    <li><h3>Go higher</h3><p>Still nothing? Pada tells you the day you can go to the regulator, and writes that message too.</p></li>
+  </ol>
+</section>
+
+<section class="calm">
+  <h2>Not today. Come back on Monday.</h2>
+  <div>
+    <p>In one test, six AI agents were told to chase a refund. None of them got it, and one sent 187 messages. <a href="https://tech.yahoo.com/ai/claude/articles/ai-agents-chasing-465-refund-185520435.html">Read about the test</a></p>
+    <p>Pada is built the other way round. Its hardest job is knowing when to send nothing.</p>
+  </div>
+</section>
+
+<section class="trust">
+  <h2>Don't trust Pada. Check it.</h2>
+  <div class="pair">
+    <a class="door" href="/proof"><strong>Test the rules yourself</strong><span>Read the official pages, and compare your browser's answer with our server's.</span></a>
+    <a class="door" href="/live"><strong>Read its diary</strong><span>See what Pada did each morning, including the mornings it sent nothing.</span></a>
+  </div>
+  <p class="figure"><strong>₦19.12 billion</strong> went back to bank customers in 2025 after they complained to the Central Bank of Nigeria. That covers every kind of complaint, not only failed transfers. <a href="https://www.vanguardngr.com/2026/07/bank-customers-complaints-rise-11-as-cbn-orders-n19bn-refunds/">Vanguard, quoting the CBN's 2025 report</a></p>
+</section>
+
+<section class="last">
+  <h2>Money gone? Start here.</h2>
+  <a class="button" href="/start">Check my transfer</a>
+</section>

@@ -1,0 +1,61 @@
+import { readFileSync } from "node:fs";
+import { bridge } from "./bridge.ts";
+import { play } from "./explain.ts";
+
+type Page = { title: string; description: string; file: string; script?: string; private?: true };
+
+export const PAGES: Record<string, Page> = {
+  "/": {
+    title: "Pada: know when to push your bank",
+    description: "Transfer failed and the money is gone? Pada counts the bank's days, tells you when to wait and when to push, and proves why.",
+    file: "home",
+    script: "home",
+  },
+  "/start": { title: "Check my transfer: Pada", description: "Answer a few short questions and find out what to do today.", file: "start", script: "start" },
+  "/live": { title: "Pada at work", description: "What Pada did each morning, and one real case.", file: "live", script: "live" },
+  "/proof": { title: "Check Pada yourself", description: "The official rules behind every answer, and a way to test them.", file: "proof", script: "proof" },
+  "/questions": { title: "Questions about Pada", description: "Privacy, limits and what Pada can and can't do.", file: "questions" },
+  "/case": { title: "Your case: Pada", description: "Your private Pada case.", file: "case", script: "case", private: true },
+};
+
+const MENU = [["/live", "At work"], ["/proof", "Proof"], ["/questions", "Questions"]] as const;
+
+/** The maker's own case. The home page plays these two weeks. */
+export const REAL = { country: "NG", sentOn: "2026-12-24", complainedOn: "2026-12-24" } as const;
+
+export function renderPage(path: string): string {
+  const page = PAGES[path]!;
+  const body = readFileSync(new URL(`../public/pages/${page.file}.html`, import.meta.url), "utf8")
+    .replace("<!--bridge-->", () => bridge(play(REAL, REAL.sentOn, 15), REAL.sentOn));
+  const menu = MENU.map(([href, name]) => `<a href="${href}"${href === path ? ' aria-current="page"' : ""}>${name}</a>`).join("\n      ");
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${page.title}</title>
+<meta name="description" content="${page.description}">${page.private ? '\n<meta name="robots" content="noindex">' : ""}
+<meta name="theme-color" content="#232c86">
+<link rel="icon" href="/icon.svg">
+<link rel="preload" href="/fonts/numerals.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body class="page-${page.file}">
+<a class="skip" href="#main">Skip to the page</a>
+<header class="bar">
+  <a class="name" href="/"><img src="/icon.svg" alt="" width="34" height="34">Pada</a>
+  <nav aria-label="Main">
+      ${menu}
+  </nav>
+  <a class="button small" href="/start">Check my transfer</a>
+</header>
+<main id="main">
+${body}</main>
+<footer>
+  <p><strong>Pada</strong> is Yoruba for “come back”. It is independent, and not a bank or a regulator.</p>
+  <p>Runs on a Fly.io Sprite. Built for Hack-mas 2026.</p>
+</footer>
+${page.script ? `<script type="module" src="/${page.script}.js"></script>\n` : ""}</body>
+</html>
+`;
+}

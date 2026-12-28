@@ -1,3 +1,4 @@
+import { bridge } from "/rules/bridge.ts";
 import { longDate, weekday } from "/rules/explain.ts";
 
 export const $ = (id) => document.getElementById(id);
@@ -30,7 +31,7 @@ export function renderResult(box, r) {
     );
   } else if (r.nextDate) {
     const date = r.nextDate.replaceAll("-", "");
-    const file = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Pada//EN", "BEGIN:VEVENT", `UID:${date}-${crypto.randomUUID()}@pada`, `DTSTAMP:${date}T080000Z`, `DTSTART;VALUE=DATE:${date}`, "SUMMARY:Check Pada: your bank's time is up", `DESCRIPTION:${location.origin}/#check`, "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Check Pada", "TRIGGER:PT9H", "END:VALARM", "END:VEVENT", "END:VCALENDAR", ""].join("\r\n");
+    const file = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Pada//EN", "BEGIN:VEVENT", `UID:${date}-${crypto.randomUUID()}@pada`, `DTSTAMP:${date}T080000Z`, `DTSTART;VALUE=DATE:${date}`, "SUMMARY:Check Pada: your bank's time is up", `DESCRIPTION:${location.origin}/start`, "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Check Pada", "TRIGGER:PT9H", "END:VALARM", "END:VEVENT", "END:VCALENDAR", ""].join("\r\n");
     parts.push(el("p", { className: "actions" }, el("a", { className: "button", textContent: "Add the date to my calendar", download: "pada.ics", href: `data:text/calendar;charset=utf-8,${encodeURIComponent(file)}` })));
   }
 
@@ -41,13 +42,33 @@ export function renderResult(box, r) {
       li.dataset.kind = s.kind;
       list.append(li);
     }
-    parts.push(el("h3", { textContent: "Every day counted" }), list);
+    parts.push(el("details", { open: r.days.length <= 14 }, el("summary", { textContent: "Every day counted" }), list));
   }
   if (r.rule) parts.push(el("h3", { textContent: "The rule" }), ruleText(r.rule));
   box.replaceChildren(...parts);
 }
 
-
 export function ruleText(rule) {
   return el("p", {}, `${rule.says} `, el("a", { href: rule.url, textContent: rule.source }), el("span", { className: "hint", textContent: `Read by us on ${longDate(rule.checkedOn)}` }));
+}
+
+export function verdict(node, title, because) {
+  node.replaceChildren(el("strong", { textContent: `${title}.` }), ` ${because}`);
+}
+
+/** Moves the bus to a day, and colours the pillars it has passed. */
+export function moveBus(scene, i) {
+  const svg = scene.querySelector("svg");
+  const { days, first, step } = svg.dataset;
+  scene.style.setProperty("--x", Number(first) + i * Number(step));
+  scene.style.setProperty("--along", days > 1 ? i / (days - 1) : 0.5);
+  svg.querySelectorAll(".pillar").forEach((pillar, n) => pillar.classList.toggle("passed", n <= i));
+}
+
+/** Draws someone's own days, then drives the bus from the first day to today. */
+export function drawBridge(scene, days, today) {
+  scene.innerHTML = bridge(days, today); // made only of fixed words and numbers, never anything typed in
+  moveBus(scene, 0);
+  const at = Number(scene.querySelector("svg").dataset.today);
+  requestAnimationFrame(() => requestAnimationFrame(() => moveBus(scene, at)));
 }

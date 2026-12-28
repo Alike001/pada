@@ -1,0 +1,61 @@
+<div class="flow">
+  <h1 class="quiet-title">Check my transfer</h1>
+  <form id="form" novalidate>
+    <fieldset data-step="country">
+      <legend>Where is your bank?</legend>
+      <div class="choices">
+        <label><input type="radio" name="country" value="NG"> Nigeria</label>
+        <label><input type="radio" name="country" value="IN"> India</label>
+      </div>
+    </fieldset>
+    <fieldset data-step="debited" hidden>
+      <legend>Did money leave your account?</legend>
+      <p class="hint">Check your balance first. A screen that says “failed” can be wrong.</p>
+      <div class="choices">
+        <label><input type="radio" name="debited" value="yes"> Yes, it's gone</label>
+        <label><input type="radio" name="debited" value="no"> No</label>
+        <label><input type="radio" name="debited" value="unsure"> I'm not sure</label>
+      </div>
+    </fieldset>
+    <fieldset data-step="sent" hidden>
+      <legend>When did you make the transfer?</legend>
+      <div class="choices" data-days="sent"></div>
+      <p class="field"><label for="sent-on">Another day</label><input type="date" id="sent-on" name="sent"></p>
+      <button class="button" type="button" data-next>Next</button>
+    </fieldset>
+    <fieldset data-step="complained" hidden>
+      <legend>When did you first tell your bank?</legend>
+      <div class="choices" data-days="complained"></div>
+      <p class="field"><label for="complained-on">Another day</label><input type="date" id="complained-on" name="complained"></p>
+      <button class="button" type="button" data-next>Next</button>
+    </fieldset>
+    <fieldset data-step="amount" hidden>
+      <legend>How much was it?</legend>
+      <p class="hint">Only used to write your message. You can leave it empty.</p>
+      <p class="field"><label for="amount">Amount</label><input type="text" inputmode="decimal" id="amount" name="amount" autocomplete="off"></p>
+      <button class="button" type="submit">Tell me what to do</button>
+    </fieldset>
+    <p class="error" id="error" role="alert" hidden></p>
+  </form>
+  <p class="under"><button class="link" id="back" type="button" hidden>Back</button> <span class="fine" id="progress">The answer is worked out on your own device. Nothing is sent to us.</span></p>
+</div>
+<div id="answer" hidden tabindex="-1">
+  <div class="scene" id="scene"></div>
+  <div class="answer">
+    <div class="result" id="result" aria-live="polite"></div>
+    <div class="side">
+      <div class="watch" id="watch" hidden>
+        <h2>Let Pada watch it for you</h2>
+        <form id="watch-form" novalidate>
+          <p>Pada checks your case every morning, and emails you only on the day there is something to do.</p>
+          <p class="field"><label for="email">Your email</label><input type="email" id="email" name="email" autocomplete="email"></p>
+          <p class="error" id="watch-error" role="alert" hidden></p>
+          <button class="button" type="submit">Email me my link</button>
+          <p class="fine">Pada will keep your dates, the amount and your email. You can delete them at any time.</p>
+        </form>
+        <p id="watch-done" hidden><strong>Check your email.</strong> Open the link in it to start. It can take a minute, and may land in spam.</p>
+      </div>
+      <p><button class="link" id="again" type="button">Check another transfer</button></p>
+    </div>
+  </div>
+</div>
