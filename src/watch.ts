@@ -17,7 +17,7 @@ export class Refused extends Error {}
 
 const LINKS_PER_ADDRESS = 3;
 const LINKS_PER_DAY = 50;
-const HOLD_DAYS = 2; // time to check a balance before Pada suggests pushing
+const HOLD_DAYS = 2; // time to check a balance before Pada suggests a follow-up
 export const FOOTER = "Pada will never ask for your PIN, password or account number.";
 
 const caseLink = (site: string, key: string) => `${site}/case#case=${key}`;
@@ -76,7 +76,7 @@ function notice(c: Watched, today: string): Mail | null {
   const { because } = answer(c, today);
   const subject = {
     complain: "Today is the day to tell your bank",
-    push: "Today is the day to push your bank",
+    push: "Today is the day to follow up with your bank",
     escalate: "You can now take your case higher",
     wait: "",
     done: "",

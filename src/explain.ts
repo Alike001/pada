@@ -13,7 +13,7 @@ export const weekday = (day: Day): string => WEEKDAYS[new Date(`${day}T00:00:00Z
 export const shortDate = (day: Day): string => `${weekday(day)} ${longDate(day).slice(0, -5)}`;
 
 const actNote = (c: Case, action: "complain" | "push" | "escalate"): string =>
-  ({ complain: "Complain now", push: "You can push", escalate: c.country === "NG" ? "Go to the CBN" : "Go to the RBI" })[action];
+  ({ complain: "Complain now", push: "You can follow up", escalate: c.country === "NG" ? "Go to the CBN" : "Go to the RBI" })[action];
 
 /** Which of the bank's three working days `day` is, or 0 when it is none of them. */
 function bankDay(c: Case, day: Day): number {
@@ -41,7 +41,7 @@ function step(c: Case, day: Day, today: Day): Step {
   const off = dayOff(c, day);
   if (off) return { day, kind: "off", note: off };
   if (action === "complain") return { day, kind: "wait", note: "Bank not told yet" };
-  if (canAct) return { day, kind: "wait", note: action === "push" ? "You could push" : "You could go higher" };
+  if (canAct) return { day, kind: "wait", note: action === "push" ? "You could follow up" : "You could go higher" };
   const n = bankDay(c, day);
   return n ? { day, kind: "bank", note: `Bank's day ${n} of 3` } : { day, kind: "wait", note: "Waiting" };
 }
@@ -82,7 +82,7 @@ export function answer(c: Case, today: Day): { title: string; because: string } 
     case "complain":
       return { title: "Complain", because: late || "The bank's clock starts when you complain. Send one clear message today." };
     case "push":
-      return { title: "Push", because: "The bank's 3 working days have passed. Send one polite message today." };
+      return { title: "Follow up", because: "The bank's 3 working days have passed. Send one polite message today." };
     case "escalate":
       return c.country === "NG"
         ? { title: "Go higher", because: "Two weeks have passed since you complained. You can now take it to the Central Bank of Nigeria." }
@@ -103,7 +103,7 @@ function whyWait(c: Case, today: Day, d: Decision, late: string): string {
   const today_ = off === "Weekend" ? "Banks are closed at the weekend." : off ? "Today is a public holiday." : "";
   if (d.rule === "ng-2-weeks") return `${today_} If it is still not solved, you can go to the Central Bank of Nigeria on ${shortDate(d.until)}.`.trim();
   const lastDay = addWorkingDays(c.complainedOn!, 3, NIGERIA.holidays);
-  if (today > lastDay) return `${today_} The bank's 3 working days have passed, so you can push on ${shortDate(d.until)}.`.trim();
+  if (today > lastDay) return `${today_} The bank's 3 working days have passed, so you can follow up on ${shortDate(d.until)}.`.trim();
   const n = bankDay(c, today);
   return n
     ? `This is day ${n} of the bank's 3 working days, which end on ${shortDate(lastDay)}.`

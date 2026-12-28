@@ -26,13 +26,13 @@ const told = { country: "NG", sentOn: "2026-12-24", complainedOn: "2026-12-24", 
 test("'we are working on it' does not move the date", () => {
   assert.equal(
     explainReply("working", told, "2026-12-29"),
-    "Your bank says it is still working on it. That doesn't change your date: you can push on Monday 4 January. You don't need to answer them today.",
+    "Your bank says it is still working on it. That doesn't change your date: you can follow up on Monday 4 January. You don't need to answer them today.",
   );
 });
 test("a promise is not a refund, and does not move the date", () => {
   assert.equal(
     explainReply("promised", told, "2026-12-29"),
-    "That is a promise, not a refund. Keep the message, and check your balance. If the money hasn't come by Monday 4 January, you can push.",
+    "That is a promise, not a refund. Keep the message, and check your balance. If the money hasn't come by Monday 4 January, you can follow up.",
   );
 });
 test("never announces that the money is back; asks the person to look", () => {
@@ -42,6 +42,6 @@ test("never announces that the money is back; asks the person to look", () => {
     assert.doesNotMatch(text, /your money is back|you have been refunded/i);
   }
 });
-test("on a push day it says to push, whatever the bank wrote", () => {
-  assert.match(explainReply("working", told, "2027-01-04"), /Today is the day to push/);
+test("on a follow-up day it says so, whatever the bank wrote", () => {
+  assert.match(explainReply("working", told, "2027-01-04"), /Today is the day to follow up/);
 });

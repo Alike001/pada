@@ -39,7 +39,7 @@ function alert(who, title, text, open) {
 function readMail(step) {
   quiet();
   ready();
-  $("mail-subject").textContent = step.action === "push" ? "Today is the day to push your bank" : "You can now take your case higher";
+  $("mail-subject").textContent = step.action === "push" ? "Today is the day to follow up with your bank" : "You can now take your case higher";
   $("mail-because").textContent = "Your message is ready. Read it, then send it yourself.";
   $("mail-draft").textContent = step.message.body;
   screen("mail");
@@ -76,7 +76,7 @@ function show(i, tear) {
 
   const step = steps.find((s) => s.day === f.day);
   if (step) {
-    $("alerts").replaceChildren(alert("Pada", step.action === "push" ? "Today is the day to push" : "You can go higher now", "Your message is ready. Tap to read it.", () => readMail(step)));
+    $("alerts").replaceChildren(alert("Pada", step.action === "push" ? "Today is the day to follow up" : "You can go higher now", "Your message is ready. Tap to read it.", () => readMail(step)));
     buzz([80, 60, 80]);
   } else if (i === 0) $("alerts").replaceChildren(alert("My bank", "We are working on it", "Kindly bear with us."));
   else $("alerts").replaceChildren();

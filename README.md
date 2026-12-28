@@ -1,6 +1,6 @@
 # Pada
 
-**Transfer failed. Money gone. The bank says wait.** Pada tells you how long to wait, when to push, and shows you the official rule behind it.
+**Transfer failed. Money gone. The bank says wait.** Pada tells you how long to wait, when to follow up, and shows you the official rule behind it.
 
 Pada is a personal agent that lives on a [Fly.io Sprite](https://fly.io/sprites/). It wakes every morning, looks at each case, and writes to you only on the day there is something to do. *Pada* is Yoruba for "come back".
 
@@ -14,13 +14,13 @@ Built for Fly.io Hack-mas 2026.
 
 ## The problem
 
-A bank app says a transfer failed, but the money has left the account. The bank says it is working on it. Push too early and you are told to wait. Push too late and weeks are gone. Few people know the official limits, or that weekends and public holidays don't count towards them in Nigeria.
+A bank app says a transfer failed, but the money has left the account. The bank says it is working on it. Ask too early and you are told to wait. Ask too late and weeks are gone. Few people know the official limits, or that weekends and public holidays don't count towards them in Nigeria.
 
 ## What Pada does
 
 1. **Check.** It asks whether money really left. If not, there is nothing to chase.
 2. **Wait.** It counts only the days that count, and shows every one.
-3. **Push.** On the right morning it emails you one short message with your dates and the rule. You read it and send it yourself.
+3. **Follow up.** On the right morning it emails you one short message with your dates and the rule. You read it and send it yourself.
 4. **Read the reply.** Forward what the bank says, or paste it. Pada tells you whether it changes anything. "It will be reversed" is a promise, not a refund.
 5. **Go higher.** If it is still not solved, it tells you the day you can go to the regulator.
 
@@ -83,3 +83,7 @@ Open http://localhost:8080. To publish to your own Sprite, connect AgentMail (an
 ## Limits
 
 Pada can't promise a refund, and it isn't legal advice. It is not a bank or a regulator. Holidays in Nigeria are announced during the year, so Pada says when a date could still move.
+
+## Credits
+
+The photo on the home page is by [Olumide Bamgbelu](https://unsplash.com/photos/Ciba8rvHYng), under the Unsplash License.

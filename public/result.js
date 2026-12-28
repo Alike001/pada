@@ -11,7 +11,7 @@ export const el = (tag, props = {}, ...children) => {
   return node;
 };
 
-const HEADLINES = { push: "Push today", complain: "Tell your bank today", escalate: "Go higher today", done: "The money is back" };
+const HEADLINES = { push: "Follow up today", complain: "Tell your bank today", escalate: "Go higher today", done: "The money is back" };
 function headline(r) {
   if (r.action !== "wait" || !r.nextDate) return HEADLINES[r.action] ?? r.title;
   const left = daysBetween(r.today, r.nextDate);
@@ -53,7 +53,7 @@ function listenButton(text) {
   return button;
 }
 
-const SHORT = [[/^You complained/, "Told bank"], [/^Public holiday/, "Holiday"], [/^Weekend/, "Closed"], [/^Bank's day (\d)/, "Day $1"], [/^Transfer failed/, "Failed"], [/^You can push/, "Push"], [/^You could push/, "Push"], [/^Go to the (\w+)/, "$1"], [/^Complain now/, "Tell bank"], [/^₹100 added/, "+₹100"], [/^Waiting/, ""], [/^Bank's day to reverse it/, "Bank's day"], [/^Bank not told yet/, ""]];
+const SHORT = [[/^You complained/, "Told bank"], [/^Public holiday/, "Holiday"], [/^Weekend/, "Closed"], [/^Bank's day (\d)/, "Day $1"], [/^Transfer failed/, "Failed"], [/^You can follow up/, "Follow up"], [/^You could follow up/, "Follow up"], [/^Go to the (\w+)/, "$1"], [/^Complain now/, "Tell bank"], [/^₹100 added/, "+₹100"], [/^Waiting/, ""], [/^Bank's day to reverse it/, "Bank's day"], [/^Bank not told yet/, ""]];
 const brief = (note) => { for (const [from, to] of SHORT) if (from.test(note)) return note.replace(new RegExp(from.source + ".*"), to); return note; };
 
 /** A month calendar of the case. Tap a day to see what it was, and the bus goes there. */
@@ -85,7 +85,7 @@ function dayGrid(r, scene) {
   return el("div", { className: "month-grid" }, grid, about);
 }
 
-const STEP_NAMES = { complain: "Tell your bank", push: "Push your bank" };
+const STEP_NAMES = { complain: "Tell your bank", push: "Follow up with your bank" };
 /** What comes next, with each message already written. */
 function comingUp(facts, r) {
   const steps = ahead(facts, r.today).filter((s) => s.day > r.today);
@@ -155,7 +155,8 @@ export function moveBus(scene, i) {
   const { days, first, step } = svg.dataset;
   scene.style.setProperty("--x", Number(first) + i * Number(step));
   scene.style.setProperty("--along", days > 1 ? i / (days - 1) : 0.5);
-  svg.querySelectorAll(".pillar").forEach((pillar, n) => pillar.classList.toggle("passed", n <= i));
+  for (const part of [".pillar", ".lights"]) svg.querySelectorAll(part).forEach((one, n) => one.classList.toggle("passed", n <= i));
+  scene.classList.toggle("new-year", i === Number(svg.dataset.newYear ?? -1)); // fireworks, for that one day
 }
 
 const NARROW = 760;

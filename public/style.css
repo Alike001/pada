@@ -458,3 +458,24 @@ section.last > .scene { max-width: none; margin: 1rem calc(-1 * var(--edge)) 0; 
 .watch .again { margin: 1.1rem 0 .8rem; }
 .todo { background: var(--marigold); padding: 1rem var(--edge); }
 .todo p { max-width: 72rem; margin: 0 auto; }
+
+/* Lagos in December: a string of lights for each day, and fireworks when the year turns. */
+.lights path { fill: none; stroke: #5d66b5; stroke-width: 1.5; }
+.lights circle { fill: #59619f; transition: fill .5s, stroke-opacity .5s; stroke: #ffcf5c; stroke-width: 7; stroke-opacity: 0; }
+.lights .post { fill: #7a82c4; }
+.lights.passed circle { fill: #ffe3a0; stroke-opacity: .28; }
+.burst { opacity: 0; }
+.burst path { stroke: #ffd36b; stroke-width: 4.5; stroke-linecap: round; }
+.fireworks > :nth-child(2) path { stroke: #ff8a7a; }
+.fireworks > :nth-child(3) path { stroke: #fff3cf; }
+.new-year .burst { animation: burst 1.5s ease-out 3 backwards; }
+.new-year .fireworks > :nth-child(2) .burst { animation-delay: .45s; }
+.new-year .fireworks > :nth-child(3) .burst { animation-delay: .8s; }
+@keyframes burst { 0% { transform: scale(.05); opacity: 0; } 25% { opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
+.story figure { margin: 0; }
+.story img { display: block; width: 100%; height: auto; border-radius: 1.6rem; }
+.story figcaption { margin-top: .6rem; font-size: .9rem; color: var(--soft); }
+.story p + p { margin-top: 1rem; }
+.story h2 + p { margin-top: 1.2rem; }
+.arrived .lights circle { fill: #ffe3a0; stroke-opacity: .28; }
+.arrived .burst { opacity: .9; }

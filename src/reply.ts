@@ -33,7 +33,7 @@ export function readReply(text: string, amount?: number): ReplyKind {
   return WORKING.test(words) ? "working" : "other";
 }
 
-const NEXT = { complain: "tell your bank", push: "push", escalate: "go to the regulator" } as const;
+const NEXT = { complain: "tell your bank", push: "follow up", escalate: "go to the regulator" } as const;
 
 /** What the reply means for the person's date. It never says the money is back; only they can see that. */
 export function explainReply(kind: ReplyKind, c: Case, today: Day): string {

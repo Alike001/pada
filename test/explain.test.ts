@@ -16,7 +16,7 @@ test("shows every day it counted and why each one did or did not count", () => {
     ["2027-01-01", "Public holiday"],
     ["2027-01-02", "Weekend"],
     ["2027-01-03", "Weekend"],
-    ["2027-01-04", "You can push"],
+    ["2027-01-04", "You can follow up"],
   ]);
 });
 test("two weeks of chasing sends two messages after the first complaint", () => {
@@ -37,9 +37,9 @@ test("a public holiday is given as the reason to wait", () => {
 test("a bank working day says which day it is", () => {
   assert.equal(answer(told, "2026-12-30").because, "This is day 2 of the bank's 3 working days, which end on Thursday 31 December.");
 });
-test("a push day says the time has passed without accusing the bank", () => {
+test("a follow-up day says the time has passed without accusing the bank", () => {
   const a = answer(told, "2027-01-04");
-  assert.equal(a.title, "Push");
+  assert.equal(a.title, "Follow up");
   assert.equal(a.because, "The bank's 3 working days have passed. Send one polite message today.");
 });
 test("India: says what the delay is worth so far", () => {
@@ -53,7 +53,7 @@ test("only today says what to do; earlier days say what they were", () => {
   const nigeria = countedDays({ country: "NG", sentOn: "2026-12-22" }, "2026-12-24").map((s) => s.note);
   assert.deepEqual(nigeria, ["Transfer failed", "Bank not told yet", "Complain now"]);
   const late = countedDays({ country: "NG", sentOn: "2026-12-14", complainedOn: "2026-12-14" }, "2026-12-22").map((s) => s.note);
-  assert.deepEqual(late.slice(-4), ["Weekend", "Weekend", "You could push", "You can push"]);
+  assert.deepEqual(late.slice(-4), ["Weekend", "Weekend", "You could follow up", "You can follow up"]);
 });
 test("the maker's own case: failed and reported on Thursday 24 December", () => {
   const frames = play({ country: "NG", sentOn: "2026-12-24", complainedOn: "2026-12-24" }, "2026-12-24", 15);

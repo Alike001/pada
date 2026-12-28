@@ -6,8 +6,8 @@ type Page = { title: string; description: string; file: string; script?: string;
 
 export const PAGES: Record<string, Page> = {
   "/": {
-    title: "Pada: know when to push your bank",
-    description: "Transfer failed and the money is gone? Pada counts the bank's days, tells you when to wait and when to push, and proves why.",
+    title: "Pada: know when to follow up with your bank",
+    description: "Transfer failed and the money is gone? Pada counts the bank's days, tells you when to wait and when to follow up, and proves why.",
     file: "home",
     script: "home",
   },
@@ -23,11 +23,11 @@ const MENU = [["/live", "At work"], ["/proof", "Proof"], ["/questions", "Questio
 /** The maker's own case. The home page plays these two weeks. */
 export const REAL = { country: "NG", sentOn: "2026-12-24", complainedOn: "2026-12-24" } as const;
 
-/** The page ends where the journey does: morning, and the bus across the bridge. */
+/** The page ends where the journey does: the new year, and the bus across the bridge. */
 const ENDING = `<section class="last">
   <h2>Money gone? Start here.</h2>
   <a class="button" href="/start">Check my transfer</a>
-  <div class="scene arrived">${bridge(play(REAL, REAL.sentOn, 15), REAL.sentOn).replaceAll('id="dawn"', 'id="morning"').replaceAll("#dawn", "#morning")}</div>
+  <div class="scene arrived night">${bridge(play(REAL, REAL.sentOn, 15), REAL.sentOn).replaceAll('id="dawn"', 'id="morning"').replaceAll("#dawn", "#morning")}</div>
 </section>
 `;
 

@@ -8,7 +8,7 @@ const SIGNS: Record<string, string> = {
   "Transfer failed": "Failed",
   "You complained": "Told bank",
   "Complain now": "Complain",
-  "You can push": "Push",
+  "You can follow up": "Follow up",
   "Go to the CBN": "CBN",
   "Go to the RBI": "RBI",
 };
@@ -55,6 +55,23 @@ function scenery(width: number): { behind: string; canoe: string } {
 
 const BUS = `<g class="bus"><g transform="translate(-76 0)"><path class="yellow" d="M22 158h92q12 0 17 12l9 20q3 6 3 12v8H12v-40q0-12 10-12z"/><path class="stripe" d="M12 190h130l1 8H12zM12 202h131v3H12z"/><path class="glass" d="M22 165h20v18H20v-13q0-5 2-5zM47 165h22v18H47zM74 165h22v18H74zM101 165h12q7 0 10 7l5 11h-27z"/><circle class="lamp" cx="139" cy="200" r="4"/><g class="wheel"><circle cx="40" cy="210" r="10"/><circle cx="114" cy="210" r="10"/></g><g class="hub"><circle cx="40" cy="210" r="4"/><circle cx="114" cy="210" r="4"/></g></g></g>`;
 
+const isHoliday = (day: Day) => day.slice(5) >= "12-15" || day.slice(5) <= "01-06";
+
+/** Bulbs hung between two lamp posts. Each day that passes switches on its own string. */
+function lights(x: number, gap: number): string {
+  const bulbs = Math.max(2, Math.round(gap / 24));
+  const drop = (t: number) => 160 + 4 * 16 * t * (1 - t);
+  const dots = Array.from({ length: bulbs }, (_, b) => (b + 0.5) / bulbs).map((t) => `<circle cx="${n(x + gap * t)}" cy="${n(drop(t) + 5)}" r="4"/>`).join("");
+  return `<g class="lights">${rect(x - 1.5, 156, 3, 42, "post")}<path d="M${n(x)} 160q${n(gap / 2)} 32 ${n(gap)} 0"/>${dots}</g>`;
+}
+
+/** Three bursts over the city, for the night the year turns. */
+function fireworks(width: number): string {
+  const burst = (x: number, y: number, size: number) =>
+    `<g transform="translate(${n(x)} ${y})"><g class="burst">${Array.from({ length: 12 }, (_, i) => `<path transform="rotate(${i * 30})" d="M0 ${-size * 0.35}V${-size}"/>`).join("")}</g></g>`;
+  return `<g class="fireworks">${burst(width * 0.3, 70, 64)}${burst(width * 0.47, 52, 46)}${burst(width * 0.83, 64, 58)}</g>`;
+}
+
 /** Draws a case as a road over water: one pillar for each day, and the bus on today. */
 export function bridge(allDays: Step[], today: Day, width = WIDE): string {
   const days = allDays.slice(-MOST_DAYS);
@@ -74,8 +91,9 @@ export function bridge(allDays: Step[], today: Day, width = WIDE): string {
     const text = SIGNS[days[i]!.note];
     if (!text) continue;
     const w = text.length * letter + 30;
-    const left = Math.max(4, Math.min(width - w - 4, x(i) - w / 2));
-    if (left + w > edge) continue;
+    const middle = Math.max(4, Math.min(width - w - 4, x(i) - w / 2));
+    const left = Math.min(middle, edge - w); // make room for the sign after it
+    if (left < 4 || left + w < x(i) + 6) continue; // too far from its own post
     edge = left - 8;
     signs.push(`<g class="sign">${rect(x(i) - 2, 138, 4, 72, "post")}<rect class="board" x="${n(left)}" y="${width < WIDE ? 96 : 104}" width="${w}" height="${width < WIDE ? 46 : 38}" rx="5"/><text x="${n(left + w / 2)}" y="${width < WIDE ? 130 : 131}">${text}</text></g>`);
   }
@@ -83,5 +101,9 @@ export function bridge(allDays: Step[], today: Day, width = WIDE): string {
   const rails = Array.from({ length: Math.ceil(width / 24.1) }, (_, i) => rect(i * 24.1 + 3, 197, 3, 14, "rail")).join("");
   const at = Math.max(0, days.findIndex((d) => d.day === today));
   const { behind, canoe } = scenery(width);
-  return `<svg viewBox="0 0 ${width} 350" data-size="${width < WIDE ? "small" : "wide"}" data-today="${at}" data-days="${days.length}" data-first="${n(x(0))}" data-step="${n(step)}" aria-hidden="true">${behind}<g class="pillars">${pillars}</g>${canoe}${signs.join("")}${rect(0, 211, width, 26, "deck")}${rect(0, 195, width, 4, "rail")}${rails}${BUS}</svg>`;
+  const festive = days.some((d) => isHoliday(d.day));
+  const gap = step || width / 3;
+  const strings = festive ? days.map((_, i) => lights(x(i), gap)).join("") : "";
+  const newYear = days.findIndex((d) => d.day.endsWith("-01-01"));
+  return `<svg viewBox="0 0 ${width} 350" data-size="${width < WIDE ? "small" : "wide"}" data-today="${at}" data-days="${days.length}" data-first="${n(x(0))}" data-step="${n(step)}"${newYear < 0 ? "" : ` data-new-year="${newYear}"`} aria-hidden="true">${behind}${newYear < 0 ? "" : fireworks(width)}<g class="pillars">${pillars}</g>${canoe}${strings}${signs.join("")}${rect(0, 211, width, 26, "deck")}${rect(0, 195, width, 4, "rail")}${rails}${BUS}</svg>`;
 }

@@ -147,3 +147,9 @@ test("every link and file named in a page exists", async () => {
     for (const [, target] of html.matchAll(/(?:href|src)="(\/[^"#]*)/g)) assert.equal((await fetch(base + target)).status, 200, `${path} points to ${target}`);
   }
 });
+test("nothing on the site tells people to push their bank", async () => {
+  for (const path of ["/", "/start", "/live", "/proof", "/questions", "/case"]) {
+    const words = (await (await fetch(base + path)).text()).replace(/<[^>]+>/g, " ");
+    assert.doesNotMatch(words, /\bpush/i, path);
+  }
+});

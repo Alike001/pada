@@ -36,7 +36,7 @@ test("sleeps through the quiet days, then writes once on the right day", async (
   assert.equal(outbox.length, 1);
   await morning(store, send, at("2027-01-04"));
   assert.equal(outbox.length, 2);
-  assert.match(outbox[1]!.subject, /push/i);
+  assert.match(outbox[1]!.subject, /follow up with your bank/i);
   assert.match(outbox[1]!.text, /3 working days/);
   await morning(store, send, at("2027-01-04"));
   await morning(store, send, at("2027-01-05"));
