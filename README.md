@@ -21,7 +21,8 @@ A bank app says a transfer failed, but the money has left the account. The bank 
 1. **Check.** It asks whether money really left. If not, there is nothing to chase.
 2. **Wait.** It counts only the days that count, and shows every one.
 3. **Push.** On the right morning it emails you one short message with your dates and the rule. You read it and send it yourself.
-4. **Go higher.** If it is still not solved, it tells you the day you can go to the regulator.
+4. **Read the reply.** Forward what the bank says, or paste it. Pada tells you whether it changes anything. "It will be reversed" is a promise, not a refund.
+5. **Go higher.** If it is still not solved, it tells you the day you can go to the regulator.
 
 It covers bank transfers in Nigeria, and UPI and IMPS transfers to another person in India.
 
@@ -29,6 +30,8 @@ It covers bank transfers in Nigeria, and UPI and IMPS transfers to another perso
 
 - **No AI decides when to act.** Fixed rules in [`src/decide.ts`](src/decide.ts) do. Each limit in [`src/rules.ts`](src/rules.ts) links to the official page it was read from.
 - **Your browser runs the same rule files as the server.** The proof page compares both answers.
+- **It watches its own rules.** Each morning it opens the official pages and checks that the words it relies on are still there. If they change, it holds its reminders.
+- **Emails are information, not instructions.** Pada reads mail only from the proven address on a case, matches it against fixed patterns, deletes it, and keeps only the result.
 - **Nothing is sent twice.** A reminder is recorded before it is sent. If the result is unclear, Pada does not try again, and tells you on your private page.
 - **A public diary** shows what Pada did each morning, without names, emails or amounts.
 - **No passwords.** Your case opens with a private link. Only a hash of its key is stored.
@@ -39,7 +42,7 @@ It covers bank transfers in Nigeria, and UPI and IMPS transfers to another perso
 |---|---|
 | To wait for weeks and act on one morning | It sleeps between mornings. A Fly automation wakes it at 8:00 in Lagos |
 | To remember each case | SQLite on the Sprite's own disk, kept outside the release |
-| To send email without holding a key | The AgentMail connector adds the key |
+| To send and read email without holding a key | The AgentMail connector adds the key |
 | A page anyone can open | The Sprite's own URL, which wakes it on a visit |
 
 ## Ask Pada from another agent
@@ -66,6 +69,8 @@ Open http://localhost:8080. To publish to your own Sprite, connect AgentMail in 
 | `src/calendar.ts`, `rules.ts`, `decide.ts` | Days, limits and the decision |
 | `src/explain.ts`, `message.ts` | The reasons and the messages, in plain words |
 | `src/watch.ts`, `morning.ts` | The agent's morning |
+| `src/reply.ts`, `mailbox.ts` | What a bank's reply means, and the inbox |
+| `src/rulewatch.ts` | The check on the official pages |
 | `src/store.ts` | Its memory |
 | `src/bridge.ts` | The drawing: one pillar for each day |
 | `public/` | The pages |

@@ -1,5 +1,6 @@
 import { bridge } from "/rules/bridge.ts";
 import { longDate, weekday } from "/rules/explain.ts";
+import { explainReply, readReply } from "/rules/reply.ts";
 
 export const $ = (id) => document.getElementById(id);
 export const el = (tag, props = {}, ...children) => {
@@ -50,6 +51,25 @@ export function renderResult(box, r) {
 
 export function ruleText(rule) {
   return el("p", {}, `${rule.says} `, el("a", { href: rule.url, textContent: rule.source }), el("span", { className: "hint", textContent: `Read by us on ${longDate(rule.checkedOn)}` }));
+}
+
+/** A box to paste a bank's reply into. It is read on this device and goes nowhere. */
+export function replyBox(box, getCase) {
+  const field = el("textarea", { id: "pasted", rows: 3 });
+  const button = el("button", { className: "button quiet dark", type: "button", textContent: "What does it mean?" });
+  const means = el("p", { className: "means", hidden: true });
+  means.setAttribute("aria-live", "polite");
+  button.addEventListener("click", () => {
+    const { facts, today } = getCase();
+    means.hidden = false;
+    means.textContent = field.value.trim() ? explainReply(readReply(field.value, facts.amount), facts, today) : "Paste the bank's reply first.";
+  });
+  box.replaceChildren(
+    el("h2", { textContent: "Did your bank reply?" }),
+    el("p", { className: "field" }, el("label", { htmlFor: "pasted", textContent: "Paste what they said" }), field),
+    button, means,
+    el("p", { className: "fine", textContent: "It is read on your own device. Nothing is sent to us." }),
+  );
 }
 
 export function verdict(node, title, because) {

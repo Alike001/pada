@@ -32,7 +32,16 @@ async function compare() {
 }
 $("compare").addEventListener("click", compare);
 
-$("rules").append(...Object.values(RULES).map((rule) => el("li", {}, ruleText(rule))));
+const rows = Object.values(RULES).map((rule) => ({ rule, row: el("li", {}, ruleText(rule)) }));
+$("rules").append(...rows.map(({ row }) => row));
+fetch("/api/diary").then((r) => r.json()).then(({ sources }) => {
+  for (const { rule, row } of rows) {
+    const seen = sources.find((s) => s.url === rule.url);
+    if (!seen) continue;
+    const same = seen.state === "same";
+    row.append(el("p", { className: same ? "same" : "error", textContent: same ? `Pada checked again on ${longDate(seen.day)}: same words` : `The page changed on ${longDate(seen.day)}. Reminders are on hold.` }));
+  }
+}).catch(() => {}); // the rules above still stand with the date we read them
 
 const url = `${location.origin}/api/check?country=NG&debited=yes&sent=2026-12-24&complained=2026-12-24`;
 $("call").textContent = `GET ${url}`;

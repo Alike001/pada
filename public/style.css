@@ -49,7 +49,7 @@ section :focus-visible { outline-color: var(--adire); }
 .top > * { max-width: 72rem; margin-inline: auto; }
 .top .lead { max-width: 72rem; margin-bottom: 0; }
 .top .lead::first-line { text-wrap: pretty; }
-.opening { display: grid; grid-template-columns: 1.15fr 1fr; gap: clamp(2rem, 6vw, 6rem); align-items: center; padding-top: clamp(1rem, 1.5vw, 1.5rem); max-width: 78rem; margin: 0 auto; }
+.opening { display: grid; grid-template-columns: 1.5fr 1fr; gap: clamp(2rem, 4vw, 4rem); align-items: center; padding-top: clamp(1.5rem, 3vw, 2.5rem); max-width: 78rem; margin: 0 auto; }
 h1 { font: 800 clamp(3.3rem, 6.4vw, 5.8rem)/1 Shoulders, Impact, sans-serif; }
 h1 span { display: block; }
 .lead { font-size: clamp(1.2rem, 1.8vw, 1.4rem); margin: 1.1rem 0 1.4rem; max-width: 34ch; }
@@ -77,9 +77,9 @@ h1 span { display: block; }
 .tally span { font-weight: 700; }
 
 /* The bridge: one pillar for each day, so the drawing is also the timeline. */
-.scene { --x: 90; --along: 0; --wide: max(100cqw, 66rem); container-type: inline-size; overflow: hidden; background: var(--adire); }
-.hero .scene { margin: 0 calc(-1 * var(--edge)); }
-.scene svg { display: block; width: max(100cqw, 66rem); transform: translateX(calc((100cqw - max(100cqw, 66rem)) * var(--along))); transition: transform 1.2s ease-in-out; }
+.scene { --x: 90; --along: 0; container-type: inline-size; overflow: hidden; background: var(--adire); }
+.hero .scene { --least: 66rem; margin: 0 calc(-1 * var(--edge)); }
+.scene svg { display: block; width: max(100cqw, var(--least, 46rem)); transform: translateX(calc((100cqw - max(100cqw, var(--least, 46rem))) * var(--along))); transition: transform 1.2s ease-in-out; }
 .dawn { opacity: calc(.15 + .85 * var(--along)); transition: opacity 1.2s; }
 .sun { fill: #ffb45c; transform: translateY(calc((1 - var(--along)) * 70px)); transition: transform 1.2s; }
 .cloud { fill: #3a45b5; }
@@ -251,8 +251,37 @@ section.last > .button { display: table; margin-left: max(0px, calc((100% - 72re
 .case .letter { background: var(--wash); }
 .page-case .case { max-width: 52rem; }
 
+/* Driving the bus */
+.drive { position: relative; touch-action: pan-y; }
+.drive input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: grab; touch-action: pan-y; }
+.drive input:active { cursor: grabbing; }
+.drive:has(input:focus-visible) { outline: 3px solid var(--marigold); outline-offset: -3px; }
+
+/* What the bank's reply means */
+.replied { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(1.5rem, 6vw, 6rem); align-items: center; }
+.page-home section.replied > * { margin-inline: 0; }
+.replied h2 + p { margin: .8rem 0 1.4rem; }
+.bubbles { display: grid; gap: .7rem; justify-items: start; margin-bottom: 1.2rem; }
+.bubbles button { font: inherit; text-align: left; color: var(--ink); background: var(--wash); border: 2px solid transparent; border-radius: 1.2rem 1.2rem 1.2rem .2rem; padding: .7rem 1.1rem; cursor: pointer; }
+.bubbles button:hover { border-color: #8d95c9; }
+.bubbles [aria-pressed=true] { background: var(--adire); color: #fff; }
+.replied .means { font-size: clamp(1.5rem, 2.6vw, 2.1rem); font-weight: 700; line-height: 1.25; color: var(--adire); border-left: .9rem solid var(--marigold); padding: .4rem 0 .4rem 1.4rem; min-height: 7.5em; display: flex; align-items: center; }
+.reply { background: var(--paper); padding: clamp(1.3rem, 3vw, 2.2rem); }
+.watch:not([hidden]) + .reply { margin-top: 1.5rem; }
+.reply h2, .heard h2 { font-size: 1.6rem; }
+.reply .field { margin: .8rem 0; }
+.reply textarea { display: block; width: 100%; font: inherit; color: inherit; margin-top: .4rem; padding: .7rem .8rem; border: 2px solid #8d95c9; border-radius: .4rem; resize: vertical; }
+.reply .means { margin-top: 1rem; font-weight: 700; }
+.reply .fine { margin-top: 1rem; }
+.case section.heard { background: var(--paper); padding: clamp(1.3rem, 3vw, 2.2rem); margin-bottom: 1.5rem; }
+.heard p { margin-top: .6rem; overflow-wrap: anywhere; }
+.heard ol { list-style: none; padding: 0; }
+.heard li { margin-top: 1rem; padding-top: 1rem; border-top: 2px solid var(--wash); }
+.heard li strong { display: block; }
+.rulebook h2 + p { margin-top: .8rem; }
+
 @media (max-width: 56rem) {
-  .opening, .problem, .calm, .answer, .compare { grid-template-columns: minmax(0, 1fr); }
+  .opening, .problem, .calm, .answer, .compare, .replied { grid-template-columns: minmax(0, 1fr); }
   .problem > div:last-child { order: -1; }
   .calm h2 { justify-self: start; }
   .demo { max-width: 22rem; }

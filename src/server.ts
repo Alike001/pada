@@ -3,7 +3,9 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { stripTypeScriptTypes } from "node:module";
 import { check, todayIn, view, type Input } from "./check.ts";
 import { live } from "./live.ts";
+import { readMail, type Inbox } from "./mailbox.ts";
 import { PAGES, renderPage } from "./pages.ts";
+import { explainReply } from "./reply.ts";
 import type { Milestone, Store, Watched } from "./store.ts";
 import { invite, Refused, type Send } from "./watch.ts";
 
@@ -21,7 +23,7 @@ function loadSite(): Map<string, { type: string; body: Buffer | string }> {
     site.set(`/fonts/${font}.woff2`, { type: "font/woff2", body: read(`../public/fonts/${font}.woff2`) });
   }
   // The browser runs the same rule files the server does, so anyone can check them.
-  for (const file of ["calendar", "rules", "decide", "explain", "message", "check", "bridge"]) {
+  for (const file of ["calendar", "rules", "decide", "explain", "message", "check", "bridge", "reply"]) {
     site.set(`/rules/${file}.ts`, { type: JS, body: stripTypeScriptTypes(read(`./${file}.ts`).toString()) });
   }
   return site;
@@ -33,7 +35,9 @@ const HEADERS = {
   "x-content-type-options": "nosniff",
 };
 
-type App = { now: () => Date; store: Store; send: Send; site: string; canWatch: boolean };
+/** Without an `address`, Pada has no mailbox and offers no email. */
+type App = { now: () => Date; store: Store; send: Send; site: string; address?: string; inbox?: Inbox };
+const MAIL_EVERY_MS = 10_000;
 const MILESTONES: Milestone[] = ["complained", "pushed", "escalated", "refunded"];
 const MAX_BODY = 10_000;
 
@@ -64,8 +68,19 @@ const onlyText = (body: Record<string, unknown>): Input =>
 
 const hideEmail = (email: string) => `${email[0]}••${email.slice(email.indexOf("@"))}`;
 
-export function app({ now, store, send, site: address, canWatch }: App) {
+export function app({ now, store, send, site: home, address, inbox }: App) {
   const site = loadSite();
+  let readAt = 0;
+  let reading: Promise<void> | undefined;
+  /** Looks for forwarded replies, at most once every few seconds however many pages ask. */
+  const checkMail = () => {
+    if (!inbox || reading || Date.now() - readAt < MAIL_EVERY_MS) return reading;
+    readAt = Date.now();
+    reading = readMail(store, inbox, send, now())
+      .catch((error) => console.error("inbox not read:", error.name))
+      .finally(() => { reading = undefined; });
+    return reading;
+  };
   const json = (res: ServerResponse, status: number, body: unknown, anyone = false) => {
     res.writeHead(status, {
       ...HEADERS,
@@ -79,14 +94,15 @@ export function app({ now, store, send, site: address, canWatch }: App) {
   /** What the person sees about their own case. */
   const show = (key: string, c: Watched) => {
     const { id, email, confirmed, ...facts } = c;
-    return { ...view(c, todayIn(c.country, now())), ...facts, email: hideEmail(email), notices: store.notices(key) };
+    const heard = store.events(key).map(({ day, what }) => ({ day, what, means: explainReply(what, c, todayIn(c.country, now())) }));
+    return { ...view(c, todayIn(c.country, now())), ...facts, email: hideEmail(email), notices: store.notices(key), heard, forwardTo: address };
   };
 
   async function change(path: string, req: IncomingMessage, res: ServerResponse) {
     const body = await readJson(req);
     if (path === "/api/cases") {
       try {
-        await invite(store, send, onlyText(body), now(), address);
+        await invite(store, send, onlyText(body), now(), home);
       } catch (error) {
         const { message, name } = error as Error;
         // Reasons about the person's own answers are safe to show. Mail trouble is not theirs to fix.
@@ -101,6 +117,7 @@ export function app({ now, store, send, site: address, canWatch }: App) {
     const found = store.find(key);
     if (!found) throw new HttpError(404, "There is no case here. It may have been deleted.");
     if (path === "/api/case/open") store.confirm(key, now());
+    else if (path === "/api/case/mail") await checkMail();
     else if (path === "/api/case/did") {
       const what = body.what as Milestone;
       if (!MILESTONES.includes(what)) throw new HttpError(400, `what must be one of: ${MILESTONES.join(", ")}`);
@@ -121,7 +138,7 @@ export function app({ now, store, send, site: address, canWatch }: App) {
         return json(res, 400, { error: (error as Error).message }, true);
       }
     }
-    if (path === "/api/diary") return json(res, 200, { canWatch, mornings: store.diary() }, true);
+    if (path === "/api/diary") return json(res, 200, { canWatch: Boolean(address), mornings: store.diary(), sources: store.sources() }, true);
     const file = site.get(path);
     if (!file) return json(res, 404, { error: "not found" });
     res.writeHead(200, { ...HEADERS, "content-type": file.type, "cache-control": path.startsWith("/fonts/") ? "public, max-age=604800" : "no-cache" });

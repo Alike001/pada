@@ -1,7 +1,7 @@
 import { check, todayIn } from "/rules/check.ts";
 import { addDays } from "/rules/calendar.ts";
 import { longDate, weekday } from "/rules/explain.ts";
-import { $, drawBridge, el, renderResult } from "/result.js";
+import { $, drawBridge, el, renderResult, replyBox } from "/result.js";
 
 const form = $("form");
 const steps = [...form.querySelectorAll("[data-step]")];
@@ -92,6 +92,11 @@ function finish(input) {
   $("scene").hidden = !result.days.length;
   if (result.days.length) drawBridge($("scene"), result.days, result.today);
   offerWatch(input, result);
+  $("reply").hidden = !input.complained || result.action === "none";
+  replyBox($("reply"), () => ({
+    today: result.today,
+    facts: { country: input.country, sentOn: input.sent, complainedOn: input.complained, amount: input.amount ? Number(input.amount) : undefined },
+  }));
   scrollTo(0, 0);
   $("answer").focus({ preventScroll: true });
 }

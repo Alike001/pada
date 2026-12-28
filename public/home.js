@@ -1,4 +1,6 @@
 import { answer, longDate, play, weekday } from "/rules/explain.ts";
+import { todayIn } from "/rules/check.ts";
+import { explainReply, readReply } from "/rules/reply.ts";
 import { $, moveBus, verdict } from "/result.js";
 
 const REAL = { country: "NG", sentOn: "2026-12-24", complainedOn: "2026-12-24" };
@@ -6,7 +8,6 @@ const REAL = { country: "NG", sentOn: "2026-12-24", complainedOn: "2026-12-24" }
 const frames = play(REAL, REAL.sentOn, 15);
 let at = 0;
 let timer;
-
 
 function sayFor(i) {
   const before = { ...REAL };
@@ -38,6 +39,8 @@ function show(i, tear) {
   $("note").textContent = f.note;
   $("sent").textContent = f.sent === 1 ? "1 message" : `${f.sent} messages`;
   moveBus($("scene"), i);
+  $("drive").value = i;
+  $("drive").setAttribute("aria-valuetext", `${weekday(f.day)} ${longDate(f.day)}: ${f.note}`);
   const a = sayFor(i);
   verdict($("verdict"), a.title, a.because);
 }
@@ -57,6 +60,21 @@ $("play").addEventListener("click", () => {
     if (at === frames.length - 1) stop();
   }, 2000);
 });
+
+$("drive").addEventListener("input", () => {
+  const day = Number($("drive").value);
+  if (timer) stop();
+  show(day, day > at);
+  stop();
+});
+
+const bubbles = [...$("bubbles").children];
+function readBubble(chosen) {
+  bubbles.forEach((b) => b.setAttribute("aria-pressed", b === chosen));
+  $("means").textContent = explainReply(readReply(chosen.textContent, 5000), { ...REAL, amount: 5000 }, todayIn("NG", new Date()));
+}
+bubbles.forEach((b) => b.addEventListener("click", () => readBubble(b)));
+readBubble(bubbles[0]);
 
 $("panic").addEventListener("click", () => {
   if (timer) stop();

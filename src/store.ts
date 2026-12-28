@@ -2,6 +2,9 @@ import { createHash, randomBytes } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import type { Day } from "./calendar.ts";
 import type { Case, Decision } from "./decide.ts";
+import type { ReplyKind } from "./reply.ts";
+import type { RuleId } from "./rules.ts";
+import type { Seen } from "./rulewatch.ts";
 
 export type Watched = Case & { id: string; email: string; amount?: number; confirmed: boolean };
 export type NewCase = Case & { email: string; amount?: number };
@@ -28,6 +31,11 @@ const SCHEMA = `
   CREATE TABLE IF NOT EXISTS diary (
     day TEXT PRIMARY KEY, at TEXT NOT NULL, watching INTEGER NOT NULL, sent INTEGER NOT NULL, reasons TEXT NOT NULL
   ) STRICT;
+  CREATE TABLE IF NOT EXISTS replies (
+    letter TEXT PRIMARY KEY, case_id TEXT NOT NULL REFERENCES cases(id) ON DELETE CASCADE,
+    day TEXT NOT NULL, what TEXT NOT NULL
+  ) STRICT;
+  CREATE TABLE IF NOT EXISTS sources (url TEXT PRIMARY KEY, rules TEXT NOT NULL, state TEXT NOT NULL, day TEXT NOT NULL) STRICT;
 `;
 
 /** Pada's memory. The private link is the only key to a case, and only its hash is kept. */
@@ -90,6 +98,32 @@ export function openStore(path: string) {
       return db.prepare("SELECT action, day, state FROM notices WHERE case_id = ? ORDER BY day").all(hash(key)).map((row) => ({ ...row })) as any;
     },
 
+    /** Notes what kind of reply came, never its words. False means it was already read. */
+    hear(id: string, letter: string, day: Day, what: ReplyKind): boolean {
+      return db.prepare("INSERT OR IGNORE INTO replies VALUES (?, ?, ?, ?)").run(hash(letter), id, day, what).changes === 1;
+    },
+    unhear(letter: string): void {
+      db.prepare("DELETE FROM replies WHERE letter = ?").run(hash(letter));
+    },
+    heardOn: (id: string, day: Day): number => Number(db.prepare("SELECT count(*) AS n FROM replies WHERE case_id = ? AND day = ?").get(id, day)!.n),
+    /** The last day a reply suggested the money may be back. */
+    maybeBackOn(id: string): Day | undefined {
+      return (db.prepare("SELECT max(day) AS day FROM replies WHERE case_id = ? AND what IN ('credit', 'says-back')").get(id)!.day as Day | null) ?? undefined;
+    },
+    events(key: string): { day: Day; what: ReplyKind }[] {
+      return db.prepare("SELECT day, what FROM replies WHERE case_id = ? ORDER BY day, rowid").all(hash(key)).map((row) => ({ ...row })) as any;
+    },
+
+    /** Remembers the last clear look at each official page. A page that is down changes nothing. */
+    noteSources(seen: Seen[], day: Day): void {
+      for (const { url, rules, state } of seen) {
+        if (state !== "unreachable") db.prepare("INSERT OR REPLACE INTO sources VALUES (?, ?, ?, ?)").run(url, JSON.stringify(rules), state, day);
+      }
+    },
+    sources(): { url: string; rules: RuleId[]; state: "same" | "changed"; day: Day }[] {
+      return db.prepare("SELECT * FROM sources ORDER BY url").all().map((row: any) => ({ ...row, rules: JSON.parse(row.rules) }));
+    },
+
     /** Counts a link about to be sent. Only a hash of the address is kept, for one day. */
     invited(email: string, now: Date): { toAddress: number; toAnyone: number } {
       const since = now.getTime() - DAY_MS;
@@ -118,7 +152,7 @@ export function openStore(path: string) {
       return db.prepare("SELECT * FROM diary ORDER BY day DESC LIMIT ?").all(limit).map((row: any) => ({ ...row, reasons: JSON.parse(row.reasons) }));
     },
     /** Everything on disk, for the test that proves private links are not there. */
-    dump: () => ["cases", "notices", "invites", "diary"].map((table) => db.prepare(`SELECT * FROM ${table}`).all()),
+    dump: () => ["cases", "notices", "invites", "diary", "replies", "sources"].map((table) => db.prepare(`SELECT * FROM ${table}`).all()),
     close: () => db.close(),
   };
 }

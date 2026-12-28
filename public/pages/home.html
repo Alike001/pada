@@ -23,10 +23,10 @@
         <p><strong id="sent">0 messages</strong> sent since the first complaint</p>
         <button class="button quiet" id="panic" type="button">Send 50 emails now</button>
       </div>
-      <p class="fine">A simulation that runs Pada's real rules.</p>
+      <p class="fine">A simulation that runs Pada's real rules. Drag the bus to any day.</p>
     </section>
   </div>
-  <div class="scene" id="scene"><!--bridge--></div>
+  <div class="scene drive" id="scene"><!--bridge--><input type="range" id="drive" min="0" max="14" value="0" aria-label="Move the bus to another day"></div>
 </div>
 
 <section class="problem">
@@ -54,6 +54,20 @@
     <li><h3>Push</h3><p>On the right morning, you get one short, polite message with your dates and the rule in it.</p></li>
     <li><h3>Go higher</h3><p>Still nothing? Pada tells you the day you can go to the regulator, and writes that message too.</p></li>
   </ol>
+</section>
+
+<section class="replied">
+  <div>
+    <h2>The bank replied. Now what?</h2>
+    <p>Banks often answer without saying anything new. Pick a reply and see what Pada makes of it.</p>
+    <div class="bubbles" id="bubbles">
+      <button type="button" aria-pressed="true">We are working on it. Kindly bear with us.</button>
+      <button type="button" aria-pressed="false">The amount will be reversed within 48 hours.</button>
+      <button type="button" aria-pressed="false">Dear customer, your transaction has been reversed.</button>
+    </div>
+    <p class="fine">Example replies, read by Pada's real rules for the ₦5,000 case.</p>
+  </div>
+  <p class="means" id="means" aria-live="polite"></p>
 </section>
 
 <section class="calm">

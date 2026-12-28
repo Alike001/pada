@@ -1,8 +1,9 @@
+import { daysBetween } from "./calendar.ts";
 import { check, todayIn, type Input } from "./check.ts";
 import { decide } from "./decide.ts";
 import { answer, longDate } from "./explain.ts";
 import { draft } from "./message.ts";
-import { RULES } from "./rules.ts";
+import { RULES, type RuleId } from "./rules.ts";
 import type { Store, Watched } from "./store.ts";
 
 export type Mail = { to: string; subject: string; text: string };
@@ -15,7 +16,8 @@ export class Refused extends Error {}
 
 const LINKS_PER_ADDRESS = 3;
 const LINKS_PER_DAY = 50;
-const FOOTER = "Pada will never ask for your PIN, password or account number.";
+const HOLD_DAYS = 2; // time to check a balance before Pada suggests pushing
+export const FOOTER = "Pada will never ask for your PIN, password or account number.";
 
 const caseLink = (site: string, key: string) => `${site}/case#case=${key}`;
 
@@ -89,7 +91,7 @@ function notice(c: Watched, today: string): Mail | null {
 }
 
 /** What Pada does each morning: look at every case, and write only to people who can act today. */
-export async function morning(store: Store, send: Send, now: Date): Promise<{ watching: number; sent: number }> {
+export async function morning(store: Store, send: Send, now: Date, changed: ReadonlySet<RuleId> = new Set()): Promise<{ watching: number; sent: number }> {
   const day = todayIn("NG", now);
   store.forget(now, day);
   const cases = store.open();
@@ -100,7 +102,7 @@ export async function morning(store: Store, send: Send, now: Date): Promise<{ wa
     const today = todayIn(c.country, now);
     let reason: string;
     try {
-      reason = await look(store, send, c, today);
+      reason = await look(store, send, c, today, changed);
     } catch {
       reason = "Could not be checked"; // one broken case must not stop the others
     }
@@ -111,10 +113,13 @@ export async function morning(store: Store, send: Send, now: Date): Promise<{ wa
   return { watching: cases.length, sent };
 }
 
-async function look(store: Store, send: Send, c: Watched, today: string): Promise<string> {
-  const { action, until } = decide(c, today);
+async function look(store: Store, send: Send, c: Watched, today: string, changed: ReadonlySet<RuleId>): Promise<string> {
+  const { action, until, rule } = decide(c, today);
   const mail = notice(c, today);
   if (!mail) return until ? `Too early. Next date: ${longDate(until)}` : "With the regulator";
+  if (rule && changed.has(rule)) return "The official rule page changed. Holding until a person reads it";
+  const maybeBack = store.maybeBackOn(c.id);
+  if (maybeBack && daysBetween(maybeBack, today) <= HOLD_DAYS) return "The money may be back. Waiting for the person to check";
   if (!store.claim(c.id, action, today)) return "Already wrote. Waiting for the person";
   try {
     await send(mail);

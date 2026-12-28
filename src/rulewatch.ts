@@ -1,0 +1,54 @@
+import { createHash } from "node:crypto";
+import { RULES, type RuleId } from "./rules.ts";
+
+export type Source = { url: string; rules: RuleId[]; sentences?: string[]; sha256?: string };
+export type Seen = { url: string; rules: RuleId[]; state: "same" | "changed" | "unreachable" };
+export type Get = (url: string) => Promise<Uint8Array>;
+
+/** The exact official words each rule rests on. A PDF is compared whole. */
+export const SOURCES: Source[] = [
+  { url: RULES["ng-3-working-days"].url, rules: ["ng-3-working-days"], sha256: "91facc19fb31259fa070a01fdc5c741aacd009f898e399f10862c03df871b364" },
+  { url: RULES["ng-2-weeks"].url, rules: ["ng-2-weeks"], sentences: ["resolve the complaint within 2 weeks"] },
+  {
+    url: RULES["in-next-day"].url,
+    rules: ["in-next-day", "in-1-month"],
+    sentences: [
+      "auto reversal (R) by the Beneficiary bank latest on T + 1 day. ₹100/- per day if delay is beyond T + 1 day",
+      "If the grievance remains unresolved up to one month, the customer may approach the Reserve Bank",
+    ],
+  },
+];
+
+const ENTITIES: Record<string, string> = { "&nbsp;": " ", "&#160;": " ", "&amp;": "&", "&#8377;": "₹", "&rsquo;": "’" };
+const plain = (page: Uint8Array) =>
+  Buffer.from(page).toString("utf8")
+    .replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&[#\w]+;/g, (entity) => ENTITIES[entity] ?? entity)
+    .replace(/\s+/g, " ");
+
+function holds(source: Source, page: Uint8Array): boolean {
+  if (source.sha256) return createHash("sha256").update(page).digest("hex") === source.sha256;
+  const text = plain(page);
+  return source.sentences!.every((sentence) => text.includes(sentence));
+}
+
+/** Opens every official page and checks that the words Pada relies on are still there. */
+export function inspect(get: Get): Promise<Seen[]> {
+  return Promise.all(
+    SOURCES.map(async (source) => {
+      const { url, rules } = source;
+      try {
+        return { url, rules, state: holds(source, await get(url)) ? ("same" as const) : ("changed" as const) };
+      } catch {
+        return { url, rules, state: "unreachable" as const };
+      }
+    }),
+  );
+}
+
+export const download: Get = async (url) => {
+  const response = await fetch(url, { headers: { "user-agent": "Mozilla/5.0 (compatible; RuleWatch/1.0)" }, signal: AbortSignal.timeout(45_000) });
+  if (!response.ok) throw new Error(`status ${response.status}`);
+  return new Uint8Array(await response.arrayBuffer());
+};

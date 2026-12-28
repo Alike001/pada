@@ -10,7 +10,7 @@ const WEEKDAYS = "Sunday Monday Tuesday Wednesday Thursday Friday Saturday".spli
 
 export const longDate = (day: Day): string => `${Number(day.slice(8))} ${MONTHS[Number(day.slice(5, 7)) - 1]} ${day.slice(0, 4)}`;
 export const weekday = (day: Day): string => WEEKDAYS[new Date(`${day}T00:00:00Z`).getUTCDay()]!;
-const shortDate = (day: Day): string => `${weekday(day)} ${longDate(day).slice(0, -5)}`;
+export const shortDate = (day: Day): string => `${weekday(day)} ${longDate(day).slice(0, -5)}`;
 
 const actNote = (c: Case, action: "complain" | "push" | "escalate"): string =>
   ({ complain: "Complain now", push: "You can push", escalate: c.country === "NG" ? "Go to the CBN" : "Go to the RBI" })[action];

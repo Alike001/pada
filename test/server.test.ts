@@ -6,7 +6,7 @@ import { openStore } from "../src/store.ts";
 
 const store = openStore(":memory:");
 const outbox: { to: string; text: string }[] = [];
-const server = app({ now: () => new Date("2026-12-28T09:00:00Z"), store, send: async (m) => void outbox.push(m), site: "https://pada.example", canWatch: true });
+const server = app({ now: () => new Date("2026-12-28T09:00:00Z"), store, send: async (m) => void outbox.push(m), site: "https://pada.example", address: "pada@example.com" });
 const post = (path: string, body: unknown, key?: string) =>
   fetch(base + path, { method: "POST", headers: { "content-type": "application/json", ...(key ? { authorization: `Bearer ${key}` } : {}) }, body: JSON.stringify(body) });
 const told = { country: "NG", debited: "yes", sent: "2026-12-25", complained: "2026-12-25", email: "ada@example.com" };
@@ -77,7 +77,7 @@ test("the diary is public and holds no personal details", async () => {
   const r = await fetch(`${base}/api/diary`);
   assert.equal(r.status, 200);
   const text = await r.text();
-  assert.deepEqual(JSON.parse(text), { canWatch: true, mornings: [] });
+  assert.deepEqual(JSON.parse(text), { canWatch: true, mornings: [], sources: [] });
   assert.doesNotMatch(text, /ada|example/);
 });
 test("other websites cannot read or change a case", async () => {

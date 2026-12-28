@@ -1,4 +1,5 @@
-import { $, drawBridge, renderResult } from "/result.js";
+import { longDate, weekday } from "/rules/explain.ts";
+import { $, drawBridge, el, renderResult } from "/result.js";
 
 // The key stays after the # in the link, which browsers never send to a server on their own.
 const key = new URLSearchParams(location.hash.slice(1)).get("case") ?? "";
@@ -39,6 +40,9 @@ function show(c) {
   $("sent").textContent = c.action === "complain" ? "I told my bank" : "I sent it";
   $("refunded").hidden = Boolean(c.refundedOn);
   $("undo").hidden = !last;
+  $("heard").hidden = !c.forwardTo || Boolean(c.refundedOn);
+  $("forward").replaceChildren("Forward their email to ", el("a", { href: `mailto:${c.forwardTo}`, textContent: c.forwardTo }), ` from ${c.email}. Pada tells you what it means here and by email, then deletes it.`);
+  $("replies").replaceChildren(...c.heard.map((r) => el("li", {}, el("strong", { textContent: `${weekday(r.day)} ${longDate(r.day).slice(0, -5)}` }), el("span", { textContent: r.means }))));
 }
 
 const did = async (what) => {
@@ -61,3 +65,18 @@ $("delete").addEventListener("click", async () => {
 });
 
 show(await ask("/api/case/open"));
+
+/* While the page is open, look for a forwarded reply now and then. Redraw only when one arrives. */
+let looks = 0;
+async function lookForMail() {
+  if (++looks > 40) return;
+  if (latest?.forwardTo && !latest.refundedOn && !document.hidden && !$("case").hidden) {
+    try {
+      const response = await fetch("/api/case/mail", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${key}` }, body: "{}" });
+      const c = response.ok && (await response.json());
+      if (c && c.heard.length !== latest.heard.length) show(c);
+    } catch {} // the page still works without it, and the next look may succeed
+  }
+  setTimeout(lookForMail, 15_000);
+}
+lookForMail();
