@@ -1,11 +1,11 @@
 import { todayIn, view } from "/rules/check.ts";
 import { longDate, weekday } from "/rules/explain.ts";
-import { $, drawBridge, el, verdict } from "/result.js";
+import { $, drawBridge, el, renderResult } from "/result.js";
 
-const REAL = { country: "NG", sentOn: "2026-12-24", complainedOn: "2026-12-24" };
+const REAL = { country: "NG", sentOn: "2026-12-24", complainedOn: "2026-12-24", amount: 5000 };
 const real = view(REAL, todayIn("NG", new Date()));
-verdict($("real"), real.title, real.because);
-drawBridge($("scene"), real.days, real.today);
+drawBridge($("scene"), real.days, real.today, REAL.country);
+renderResult($("real"), real, REAL, $("scene"));
 
 function diaryLine({ day, at, watching, sent, reasons }) {
   const time = new Date(at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lagos" });

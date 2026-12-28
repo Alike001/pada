@@ -24,3 +24,11 @@ test("a single day still draws", () => {
   assert.equal(count(svg, /class="pillar"/g), 1);
   assert.doesNotMatch(svg, /NaN|Infinity/);
 });
+test("a narrow bridge for phones keeps every day and sign inside the picture", () => {
+  const svg = bridge(countedDays(told, "2026-12-28"), "2026-12-28", 760);
+  assert.match(svg, /viewBox="0 0 760 350"/);
+  assert.equal(count(svg, /class="pillar"/g), 12);
+  const boards = [...svg.matchAll(/class="board" x="([\d.-]+)" y="\d+" width="([\d.]+)"/g)];
+  assert.equal(boards.length, 2);
+  for (const [, x, w] of boards) assert.ok(Number(x) >= 0 && Number(x) + Number(w) <= 760);
+});

@@ -1,25 +1,34 @@
 <div class="case">
-  <h1 class="quiet-title">Your case</h1>
-  <p id="loading">Opening your case.</p>
+  <h1 class="unseen">Your case</h1>
+  <p class="loading" id="loading">Opening your case.</p>
   <p class="error" id="error" role="alert" hidden></p>
   <div id="case" hidden>
-    <p id="status"></p>
     <div class="scene" id="scene"></div>
-    <div class="result" id="result" aria-live="polite"></div>
-    <div class="did">
-      <button class="button" id="sent" type="button"></button>
-      <button class="button quiet dark" id="refunded" type="button">The money is back</button>
-      <button class="button quiet dark" id="undo" type="button" hidden>Undo</button>
+    <div class="answer">
+      <div class="result" id="result" aria-live="polite"></div>
+      <div class="side">
+        <div class="watch" id="watching">
+          <p class="pulse"><i></i><strong id="state">Pada is watching</strong></p>
+          <p id="look"></p>
+          <p class="fine" id="status"></p>
+        </div>
+        <div class="card did">
+          <h2 id="tell">Tell Pada what happened</h2>
+          <button class="button" id="sent" type="button"></button>
+          <button class="button quiet dark" id="refunded" type="button">The money is back</button>
+          <button class="link" id="undo" type="button" hidden>Undo</button>
+        </div>
+        <div class="card heard" id="heard" hidden>
+          <h2>Did your bank reply?</h2>
+          <p id="forward"></p>
+          <ol id="replies"></ol>
+        </div>
+        <details class="card"><summary>Privacy and deleting</summary>
+          <p>Anyone with this link can open your case, so don't share it.</p>
+          <p>Deleting removes your dates, the amount and your email from Pada. It can't be undone.</p>
+          <p><button class="button quiet dark" id="delete" type="button">Delete my case</button></p>
+        </details>
+      </div>
     </div>
-    <section class="heard" id="heard" hidden>
-      <h2>Did your bank reply?</h2>
-      <p id="forward"></p>
-      <ol id="replies"></ol>
-    </section>
-    <p class="fine">This page is private. Anyone with the link can open it, so don't share it.</p>
-    <details><summary>Delete this case</summary>
-      <p>This removes your dates, the amount and your email from Pada. It can't be undone.</p>
-      <p><button class="button quiet dark" id="delete" type="button">Delete my case</button></p>
-    </details>
   </div>
 </div>

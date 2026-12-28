@@ -81,3 +81,24 @@ function date(name: string, value: string | undefined, today: Day): Day {
   if (daysBetween(value, today) > 365) throw new Error(`${name} is more than a year ago, which Pada does not cover`);
   return value;
 }
+
+export type Ahead = { day: Day; action: "complain" | "push" | "escalate"; message: Message };
+
+/** Every step still to come if nothing changes, each with its message already written. */
+export function ahead(start: Case & { amount?: number }, today: Day): Ahead[] {
+  const c = { ...start };
+  const steps: Ahead[] = [];
+  let day = today;
+  while (steps.length < 3) {
+    const d = decide(c, day);
+    if (d.action === "done") break;
+    if (d.action === "wait") {
+      if (!d.until) break;
+      day = d.until;
+      continue;
+    }
+    steps.push({ day, action: d.action, message: draft(c, d)! });
+    c[({ complain: "complainedOn", push: "pushedOn", escalate: "escalatedOn" } as const)[d.action]] = day;
+  }
+  return steps;
+}

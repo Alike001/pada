@@ -1,5 +1,7 @@
 import { bridge } from "/rules/bridge.ts";
-import { longDate, weekday } from "/rules/explain.ts";
+import { addDays, daysBetween } from "/rules/calendar.ts";
+import { ahead } from "/rules/check.ts";
+import { longDate, shortDate, weekday } from "/rules/explain.ts";
 import { explainReply, readReply } from "/rules/reply.ts";
 
 export const $ = (id) => document.getElementById(id);
@@ -9,43 +11,114 @@ export const el = (tag, props = {}, ...children) => {
   return node;
 };
 
-/** Shows one answer: what to do, why, the message, every day counted and the rule. */
-export function renderResult(box, r) {
+const HEADLINES = { push: "Push today", complain: "Tell your bank today", escalate: "Go higher today", done: "The money is back" };
+function headline(r) {
+  if (r.action !== "wait" || !r.nextDate) return HEADLINES[r.action] ?? r.title;
+  const left = daysBetween(r.today, r.nextDate);
+  return left === 1 ? "Wait 1 day" : `Wait ${left} days`;
+}
+
+/** The message, with buttons to copy it or open it in email. */
+function letter({ to, subject, body }) {
+  const copy = el("button", { className: "button quiet dark", type: "button", textContent: "Copy message" });
+  copy.addEventListener("click", async () => {
+    await navigator.clipboard.writeText(`${subject}\n\n${body}`);
+    copy.textContent = "Message copied";
+  });
+  return [
+    el("p", { className: "hint", textContent: `Read it first. ${to ? "" : "Add your bank's support address. "}Fill in the parts in [brackets]. Never add your PIN or password.` }),
+    el("p", { className: "letter", textContent: `${subject}\n\n${body}` }),
+    el("p", { className: "actions" },
+      el("a", { className: "button", textContent: "Open in email", href: `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}` }), copy),
+  ];
+}
+
+function calendarLink(day) {
+  const date = day.replaceAll("-", "");
+  const file = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Pada//EN", "BEGIN:VEVENT", `UID:${date}-${crypto.randomUUID()}@pada`, `DTSTAMP:${date}T080000Z`, `DTSTART;VALUE=DATE:${date}`, "SUMMARY:Check Pada: your bank's time is up", `DESCRIPTION:${location.origin}/start`, "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Check Pada", "TRIGGER:PT9H", "END:VALARM", "END:VEVENT", "END:VCALENDAR", ""].join("\r\n");
+  return el("a", { className: "button quiet dark", textContent: "Add to my calendar", download: "pada.ics", href: `data:text/calendar;charset=utf-8,${encodeURIComponent(file)}` });
+}
+
+/** Reads the answer aloud with the device's own voice, for anyone who would rather listen. */
+function listenButton(text) {
+  if (!("speechSynthesis" in window)) return "";
+  const button = el("button", { className: "listen", type: "button", textContent: "Read it to me" });
+  const rest = () => { button.textContent = "Read it to me"; };
+  button.addEventListener("click", () => {
+    if (speechSynthesis.speaking) return speechSynthesis.cancel();
+    const speech = Object.assign(new SpeechSynthesisUtterance(text), { lang: "en-NG", rate: 0.95, onend: rest, onerror: rest });
+    speechSynthesis.speak(speech);
+    button.textContent = "Stop reading";
+  });
+  return button;
+}
+
+const SHORT = [[/^You complained/, "Told bank"], [/^Public holiday/, "Holiday"], [/^Weekend/, "Closed"], [/^Bank's day (\d)/, "Day $1"], [/^Transfer failed/, "Failed"], [/^You can push/, "Push"], [/^You could push/, "Push"], [/^Go to the (\w+)/, "$1"], [/^Complain now/, "Tell bank"], [/^₹100 added/, "+₹100"], [/^Waiting/, ""], [/^Bank's day to reverse it/, "Bank's day"], [/^Bank not told yet/, ""]];
+const brief = (note) => { for (const [from, to] of SHORT) if (from.test(note)) return note.replace(new RegExp(from.source + ".*"), to); return note; };
+
+/** A month calendar of the case. Tap a day to see what it was, and the bus goes there. */
+function dayGrid(r, scene) {
+  const days = r.days.slice(-35);
+  const before = (new Date(`${days[0].day}T00:00:00Z`).getUTCDay() + 6) % 7;
+  const about = el("p", { className: "about" });
+  about.setAttribute("aria-live", "polite");
+  const grid = el("div", { className: "grid" });
+  for (const name of ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]) grid.append(el("b", { textContent: name }));
+  for (let i = before; i > 0; i--) grid.append(el("i", { textContent: Number(addDays(days[0].day, -i).slice(8)) }));
+  const pick = (button, s, i) => {
+    grid.querySelectorAll("[aria-pressed=true]").forEach((b) => b.setAttribute("aria-pressed", "false"));
+    button.setAttribute("aria-pressed", "true");
+    const today = s.day === r.today ? "Today, " : "";
+    about.replaceChildren(el("strong", { textContent: `${today}${shortDate(s.day)}` }), ` ${s.note}`);
+    if (scene) moveBus(scene, Math.max(0, i - Math.max(0, days.length - 31)));
+  };
+  days.forEach((s, i) => {
+    const button = el("button", { type: "button" }, el("span", { textContent: Number(s.day.slice(8)) }), el("small", { textContent: brief(s.note) }));
+    button.dataset.kind = s.kind;
+    if (s.day === r.today) button.dataset.today = "";
+    button.setAttribute("aria-label", `${shortDate(s.day)}: ${s.note}`);
+    button.setAttribute("aria-pressed", "false");
+    button.addEventListener("click", () => pick(button, s, i));
+    grid.append(button);
+    if (s.day === r.today) { button.setAttribute("aria-pressed", "true"); about.replaceChildren(el("strong", { textContent: `Today, ${shortDate(s.day)}` }), ` ${s.note}`); }
+  });
+  return el("div", { className: "month-grid" }, grid, about);
+}
+
+const STEP_NAMES = { complain: "Tell your bank", push: "Push your bank" };
+/** What comes next, with each message already written. */
+function comingUp(facts, r) {
+  const steps = ahead(facts, r.today).filter((s) => s.day > r.today);
+  if (!steps.length) return [];
+  const list = el("ol", { className: "coming" });
+  for (const s of steps) {
+    const name = STEP_NAMES[s.action] ?? (facts.country === "NG" ? "Go to the Central Bank" : "Go to the RBI Ombudsman");
+    list.append(el("li", {}, el("strong", { textContent: name }), el("span", { textContent: shortDate(s.day) }),
+      el("details", {}, el("summary", { textContent: "Read the message" }), el("p", { className: "hint", textContent: "Don't send this yet. Pada will bring it back on the day." }), el("p", { className: "letter", textContent: `${s.message.subject}\n\n${s.message.body}` }))));
+  }
+  return [el("h2", { textContent: "What happens next" }), el("p", { textContent: "Only if the money isn't back by then. Your messages are already written." }), list];
+}
+
+/** Shows one answer: what to do, why, every day on a calendar, what comes next and the rule. */
+export function renderResult(box, r, facts, scene) {
   box.dataset.act = r.maySendToday;
-  const parts = [el("p", { className: "title", textContent: r.title }), el("p", { textContent: r.because })];
-  if (r.nextDate) parts.push(el("p", { className: "next", textContent: `Come back on ${weekday(r.nextDate)} ${longDate(r.nextDate).slice(0, -5)}.` }));
-  if (r.dateMayMove) parts.push(el("p", { className: "fine", textContent: "This date could move if a new public holiday is announced. Check again before you send." }));
-
-  if (r.message) {
-    const { to, subject, body } = r.message;
-    const copy = el("button", { className: "button quiet", type: "button", textContent: "Copy message" });
-    copy.addEventListener("click", async () => {
-      await navigator.clipboard.writeText(`${subject}\n\n${body}`);
-      copy.textContent = "Message copied";
-    });
-    parts.push(
-      el("h3", { textContent: to ? `Your message to ${to}` : "Your message to your bank" }),
-      el("p", { className: "hint", textContent: `Read it first. ${to ? "" : "Add your bank's support address. "}Fill in the parts in [brackets]. Never add your PIN or password.` }),
-      el("p", { className: "letter", textContent: `${subject}\n\n${body}` }),
-      el("p", { className: "actions" },
-        el("a", { className: "button", textContent: "Open in email", href: `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}` }), copy),
-    );
-  } else if (r.nextDate) {
-    const date = r.nextDate.replaceAll("-", "");
-    const file = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Pada//EN", "BEGIN:VEVENT", `UID:${date}-${crypto.randomUUID()}@pada`, `DTSTAMP:${date}T080000Z`, `DTSTART;VALUE=DATE:${date}`, "SUMMARY:Check Pada: your bank's time is up", `DESCRIPTION:${location.origin}/start`, "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Check Pada", "TRIGGER:PT9H", "END:VALARM", "END:VEVENT", "END:VCALENDAR", ""].join("\r\n");
-    parts.push(el("p", { className: "actions" }, el("a", { className: "button", textContent: "Add the date to my calendar", download: "pada.ics", href: `data:text/calendar;charset=utf-8,${encodeURIComponent(file)}` })));
+  box.dataset.action = r.action;
+  const title = headline(r);
+  const next = r.nextDate ? `Come back on ${shortDate(r.nextDate)}.` : "";
+  const banner = el("div", { className: "banner" }, el("h2", { className: "title", textContent: title }));
+  if (next) banner.append(el("p", { className: "next", textContent: next }));
+  banner.append(el("p", { textContent: r.because }), listenButton(`${title}. ${r.because} ${next}`));
+  const parts = [banner];
+  if (r.message) parts.push(el("section", {}, el("h2", { textContent: r.message.to ? `Your message to ${r.message.to}` : "Your message to your bank" }), ...letter(r.message)));
+  if (r.days.length && r.action !== "done") {
+    const section = el("section", {}, dayGrid(r, scene));
+    if (r.dateMayMove) section.append(el("p", { className: "fine", textContent: "The date could move if a new public holiday is announced." }));
+    if (r.nextDate && !r.message) section.append(el("p", { className: "actions" }, calendarLink(r.nextDate)));
+    parts.push(section);
   }
-
-  if (r.days.length) {
-    const list = el("ol", { className: "days" });
-    for (const s of r.days) {
-      const li = el("li", {}, el("span", { textContent: `${weekday(s.day).slice(0, 3)} ${longDate(s.day).slice(0, -5).replace(/( \w{3})\w*/, "$1")}` }), el("span", { textContent: s.note }));
-      li.dataset.kind = s.kind;
-      list.append(li);
-    }
-    parts.push(el("details", { open: r.days.length <= 14 }, el("summary", { textContent: "Every day counted" }), list));
-  }
-  if (r.rule) parts.push(el("h3", { textContent: "The rule" }), ruleText(r.rule));
+  const coming = facts ? comingUp(facts, r) : [];
+  if (coming.length) parts.push(el("section", {}, ...coming));
+  if (r.rule) parts.push(el("section", { className: "the-rule" }, el("h2", { textContent: "The rule" }), ruleText(r.rule)));
   box.replaceChildren(...parts);
 }
 
@@ -85,10 +158,61 @@ export function moveBus(scene, i) {
   svg.querySelectorAll(".pillar").forEach((pillar, n) => pillar.classList.toggle("passed", n <= i));
 }
 
+const NARROW = 760;
+/** Redraws the bridge when a screen turns or a window changes, so every day stays in view. */
+export function fitBridge(scene, days, today, where) {
+  let small;
+  const draw = () => {
+    const now = scene.clientWidth < NARROW;
+    if (now === small || !scene.clientWidth) return;
+    small = now;
+    const picture = document.createElement("div");
+    picture.innerHTML = bridge(days, today, small ? NARROW : undefined); // made only of fixed words and numbers, never anything typed in
+    const old = scene.querySelector("svg");
+    if (old) old.replaceWith(picture.firstChild);
+    else scene.prepend(picture.firstChild);
+    moveBus(scene, where());
+  };
+  scene.watching?.disconnect();
+  scene.watching = new ResizeObserver(draw);
+  scene.watching.observe(scene);
+  draw();
+}
+
+/** After dark where the bank is, the drawing has a moon and stars. */
+function nightAt(country) {
+  const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: country === "IN" ? "Asia/Kolkata" : "Africa/Lagos" }).format(new Date()));
+  return hour >= 19 || hour < 6;
+}
+
 /** Draws someone's own days, then drives the bus from the first day to today. */
-export function drawBridge(scene, days, today) {
-  scene.innerHTML = bridge(days, today); // made only of fixed words and numbers, never anything typed in
-  moveBus(scene, 0);
-  const at = Number(scene.querySelector("svg").dataset.today);
-  requestAnimationFrame(() => requestAnimationFrame(() => moveBus(scene, at)));
+export function drawBridge(scene, days, today, country) {
+  scene.querySelector("svg")?.remove();
+  scene.classList.toggle("night", nightAt(country));
+  let at = 0;
+  fitBridge(scene, days, today, () => at);
+  at = Number(scene.querySelector("svg")?.dataset.today ?? 0);
+  requestAnimationFrame(() => requestAnimationFrame(() => scene.querySelector("svg") && moveBus(scene, at)));
+}
+
+/** A short burst of paper for the day the money comes back. */
+export function celebrate() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const colours = ["#ffbf2b", "#d3202f", "#0f7a4b", "#3a45b5", "#ffffff"];
+  const canvas = el("canvas", { className: "paper", width: innerWidth, height: innerHeight });
+  canvas.setAttribute("aria-hidden", "true");
+  document.body.append(canvas);
+  const pen = canvas.getContext("2d");
+  const bits = Array.from({ length: 140 }, (_, i) => ({ x: innerWidth * Math.random(), y: -20 - Math.random() * innerHeight * 0.6, spin: Math.random() * 6, fall: 2.5 + Math.random() * 3, drift: Math.random() * 2 - 1, colour: colours[i % colours.length] }));
+  const until = performance.now() + 4200;
+  const frame = (now) => {
+    pen.clearRect(0, 0, canvas.width, canvas.height);
+    for (const b of bits) {
+      b.y += b.fall; b.x += b.drift; b.spin += 0.09;
+      pen.save(); pen.translate(b.x, b.y); pen.rotate(b.spin); pen.scale(1, Math.cos(b.spin * 1.7)); pen.fillStyle = b.colour; pen.fillRect(-5, -8, 10, 16); pen.restore();
+    }
+    if (now < until) requestAnimationFrame(frame);
+    else canvas.remove();
+  };
+  requestAnimationFrame(frame);
 }

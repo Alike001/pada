@@ -1,5 +1,6 @@
-import { longDate, weekday } from "/rules/explain.ts";
-import { $, drawBridge, el, renderResult } from "/result.js";
+import { daysBetween } from "/rules/calendar.ts";
+import { shortDate } from "/rules/explain.ts";
+import { $, celebrate, drawBridge, el, renderResult } from "/result.js";
 
 // The key stays after the # in the link, which browsers never send to a server on their own.
 const key = new URLSearchParams(location.hash.slice(1)).get("case") ?? "";
@@ -30,20 +31,41 @@ function show(c) {
   $("loading").hidden = true;
   $("case").hidden = false;
   const unclear = c.notices.some((n) => n.state !== "sent");
-  $("status").textContent = c.refundedOn
-    ? "Pada has stopped watching this case."
-    : `Pada is watching this case and will write to ${c.email}.${unclear ? " One email may not have reached you, so check here for what to do." : ""}`;
+  const back = Boolean(c.refundedOn);
+  $("watching").dataset.resting = back;
+  $("state").textContent = back ? "Pada has stopped watching" : "Pada is watching";
+  $("status").textContent = back ? "It will forget this case in 30 days, or now if you delete it." : `It will email ${c.email} when there is something to do.${unclear ? " One email may not have reached you, so check here too." : ""}`;
+  countdown();
   $("scene").hidden = !c.days.length;
-  if (c.days.length) drawBridge($("scene"), c.days, c.today);
-  renderResult($("result"), c);
+  if (c.days.length) drawBridge($("scene"), c.days, c.today, c.country);
+  if (back) {
+    const sent = [c.complainedOn, c.pushedOn, c.escalatedOn].filter(Boolean).length;
+    const took = daysBetween(c.sentOn, c.refundedOn);
+    c = { ...c, because: `It took ${took === 1 ? "1 day" : `${took} days`} and ${sent === 1 ? "1 message" : `${sent} messages`}. There is nothing left to send.` };
+  }
+  renderResult($("result"), c, c, $("scene"));
   $("sent").hidden = !SENT[c.action];
   $("sent").textContent = c.action === "complain" ? "I told my bank" : "I sent it";
-  $("refunded").hidden = Boolean(c.refundedOn);
+  $("refunded").hidden = back;
   $("undo").hidden = !last;
-  $("heard").hidden = !c.forwardTo || Boolean(c.refundedOn);
-  $("forward").replaceChildren("Forward their email to ", el("a", { href: `mailto:${c.forwardTo}`, textContent: c.forwardTo }), ` from ${c.email}. Pada tells you what it means here and by email, then deletes it.`);
-  $("replies").replaceChildren(...c.heard.map((r) => el("li", {}, el("strong", { textContent: `${weekday(r.day)} ${longDate(r.day).slice(0, -5)}` }), el("span", { textContent: r.means }))));
+  $("tell").textContent = back ? "Pressed by mistake?" : "Tell Pada what happened";
+  $("tell").parentElement.hidden = back && !last;
+  $("heard").hidden = !c.forwardTo || back;
+  $("forward").replaceChildren("Forward their email to ", el("a", { href: `mailto:${c.forwardTo}`, textContent: c.forwardTo }), ` from ${c.email}. Pada tells you what it means, then deletes it.`);
+  $("replies").replaceChildren(...c.heard.toReversed().map((r) => el("li", {}, el("small", { textContent: shortDate(r.day) }), r.means)));
 }
+
+/** Pada wakes at 8:00 in Lagos, which is 7:00 UTC all year. */
+function countdown() {
+  if (!latest || latest.refundedOn) return void ($("look").textContent = "");
+  const next = new Date();
+  next.setUTCHours(7, 0, 0, 0);
+  if (next <= new Date()) next.setUTCDate(next.getUTCDate() + 1);
+  const minutes = Math.ceil((next - Date.now()) / 60_000);
+  const hours = Math.floor(minutes / 60);
+  $("look").textContent = `It looks again in ${hours ? `${hours} h ` : ""}${minutes % 60} min.`;
+}
+setInterval(countdown, 20_000);
 
 const did = async (what) => {
   const reply = await ask("/api/case/did", { what });
@@ -51,7 +73,12 @@ const did = async (what) => {
   if (reply) show(reply);
 };
 $("sent").addEventListener("click", () => did(SENT[latest.action]));
-$("refunded").addEventListener("click", () => did("refunded"));
+$("refunded").addEventListener("click", async () => {
+  await did("refunded");
+  if (!latest.refundedOn) return;
+  scrollTo({ top: 0, behavior: "smooth" });
+  celebrate();
+});
 $("undo").addEventListener("click", async () => {
   const reply = await ask("/api/case/did", { what: last, undo: true });
   if (reply) last = undefined;

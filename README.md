@@ -26,6 +26,8 @@ A bank app says a transfer failed, but the money has left the account. The bank 
 
 It covers bank transfers in Nigeria, and UPI and IMPS transfers to another person in India.
 
+On the home page you can feel the problem first: press Send on the pretend phone, watch the money go, and see which morning Pada writes to you.
+
 ## Why you can check it
 
 - **No AI decides when to act.** Fixed rules in [`src/decide.ts`](src/decide.ts) do. Each limit in [`src/rules.ts`](src/rules.ts) links to the official page it was read from.

@@ -88,15 +88,13 @@ function finish(input) {
   }
   document.querySelector(".flow").hidden = true;
   $("answer").hidden = false;
-  renderResult($("result"), result);
+  const facts = { country: input.country, sentOn: input.sent, complainedOn: input.complained || undefined, amount: input.amount ? Number(input.amount) : undefined };
   $("scene").hidden = !result.days.length;
-  if (result.days.length) drawBridge($("scene"), result.days, result.today);
+  if (result.days.length) drawBridge($("scene"), result.days, result.today, input.country);
+  renderResult($("result"), result, result.action === "none" ? undefined : facts, $("scene"));
   offerWatch(input, result);
   $("reply").hidden = !input.complained || result.action === "none";
-  replyBox($("reply"), () => ({
-    today: result.today,
-    facts: { country: input.country, sentOn: input.sent, complainedOn: input.complained, amount: input.amount ? Number(input.amount) : undefined },
-  }));
+  replyBox($("reply"), () => ({ today: result.today, facts }));
   scrollTo(0, 0);
   $("answer").focus({ preventScroll: true });
 }
