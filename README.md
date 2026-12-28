@@ -33,6 +33,7 @@ On the home page you can feel the problem first: press Send on the pretend phone
 - **No AI decides when to act.** Fixed rules in [`src/decide.ts`](src/decide.ts) do. Each limit in [`src/rules.ts`](src/rules.ts) links to the official page it was read from.
 - **Your browser runs the same rule files as the server.** The proof page compares both answers.
 - **It watches its own rules.** Each morning it opens the official pages and checks that the words it relies on are still there. If they change, it holds its reminders.
+- **Nobody can peek at your proof.** The browser locks each picture (AES-256-GCM) before it is sent. Box holds the locked file, Pada holds one half of the key, and the private link is the other half, which Pada never stores. Deleting a case destroys Pada's half, so the copy in Box can never be opened again. Pada keeps its own locked copy until a check on a later day proves Box has the same bytes.
 - **Emails are information, not instructions.** Pada reads mail only from the proven address on a case, matches it against fixed patterns, deletes it, and keeps only the result.
 - **Nothing is sent twice.** A reminder is recorded before it is sent. If the result is unclear, Pada does not try again, and tells you on your private page.
 - **A public diary** shows what Pada did each morning, without names, emails or amounts.
@@ -45,6 +46,7 @@ On the home page you can feel the problem first: press Send on the pretend phone
 | To wait for weeks and act on one morning | It sleeps between mornings. A Fly automation wakes it at 8:00 in Lagos |
 | To remember each case | SQLite on the Sprite's own disk, kept outside the release |
 | To send and read email without holding a key | The AgentMail connector adds the key |
+| Somewhere safe for proof pictures | The Box connector stores files that were locked in the browser |
 | A page anyone can open | The Sprite's own URL, which wakes it on a visit |
 
 ## Ask Pada from another agent
@@ -64,13 +66,14 @@ npm test
 node src/server.ts
 ```
 
-Open http://localhost:8080. To publish to your own Sprite, connect AgentMail in Fly, put your inbox in `.env` as `PADA_INBOX=name@agentmail.to`, then run `./deploy.sh your-sprite`. Without an inbox, everything works except the emails.
+Open http://localhost:8080. To publish to your own Sprite, connect AgentMail (and Box, for proof pictures) in Fly, put your inbox in `.env` as `PADA_INBOX=name@agentmail.to`, then run `./deploy.sh your-sprite`. Without an inbox, everything works except the emails.
 
 | Path | |
 |---|---|
 | `src/calendar.ts`, `rules.ts`, `decide.ts` | Days, limits and the decision |
 | `src/explain.ts`, `message.ts` | The reasons and the messages, in plain words |
 | `src/watch.ts`, `morning.ts` | The agent's morning |
+| `src/seal.ts`, `proof.ts`, `box.ts`, `pdf.ts` | Locking pictures in the browser, keeping them in Box, and the one-file PDF |
 | `src/reply.ts`, `mailbox.ts` | What a bank's reply means, and the inbox |
 | `src/rulewatch.ts` | The check on the official pages |
 | `src/store.ts` | Its memory |

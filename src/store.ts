@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import type { Day } from "./calendar.ts";
 import type { Case, Decision } from "./decide.ts";
+import type { Proof } from "./proof.ts";
 import type { ReplyKind } from "./reply.ts";
 import type { RuleId } from "./rules.ts";
 import type { Seen } from "./rulewatch.ts";
@@ -34,6 +35,10 @@ const SCHEMA = `
   CREATE TABLE IF NOT EXISTS replies (
     letter TEXT PRIMARY KEY, case_id TEXT NOT NULL REFERENCES cases(id) ON DELETE CASCADE,
     day TEXT NOT NULL, what TEXT NOT NULL
+  ) STRICT;
+  CREATE TABLE IF NOT EXISTS proofs (
+    id INTEGER PRIMARY KEY, case_id TEXT NOT NULL REFERENCES cases(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL, day TEXT NOT NULL, salt TEXT, sealed BLOB, box_id TEXT
   ) STRICT;
   CREATE TABLE IF NOT EXISTS sources (url TEXT PRIMARY KEY, rules TEXT NOT NULL, state TEXT NOT NULL, day TEXT NOT NULL) STRICT;
 `;
@@ -114,6 +119,35 @@ export function openStore(path: string) {
       return db.prepare("SELECT day, what FROM replies WHERE case_id = ? ORDER BY day, rowid").all(hash(key)).map((row) => ({ ...row })) as any;
     },
 
+    /** Saves a locked picture with Pada's half of its key. One of each kind; an older one is forgotten. */
+    addProof(key: string, kind: Proof, salt: string, sealed: Uint8Array<ArrayBuffer>, day: Day): number {
+      this.dropProof(key, kind);
+      return Number(db.prepare("INSERT INTO proofs (case_id, kind, day, salt, sealed) VALUES (?, ?, ?, ?, ?)").run(hash(key), kind, day, salt, sealed).lastInsertRowid);
+    },
+    /** Without the half key, the copy in Box can never be opened again, not even with the link. */
+    dropProof(key: string, kind: Proof): void {
+      db.prepare("UPDATE proofs SET salt = NULL, sealed = NULL, box_id = NULL WHERE case_id = ? AND kind = ?").run(hash(key), kind);
+    },
+    proofSaves: (key: string): number => Number(db.prepare("SELECT count(*) AS n FROM proofs WHERE case_id = ?").get(hash(key))!.n),
+    proofs(key: string): { kind: Proof; day: Day; inBox: boolean }[] {
+      return db.prepare("SELECT kind, day, box_id FROM proofs WHERE case_id = ? AND salt IS NOT NULL ORDER BY id").all(hash(key))
+        .map((row: any) => ({ kind: row.kind, day: row.day, inBox: row.box_id !== null }));
+    },
+    proof(key: string, kind: Proof): { salt: string; sealed?: Uint8Array<ArrayBuffer>; boxId?: string } | undefined {
+      const row: any = db.prepare("SELECT salt, sealed, box_id FROM proofs WHERE case_id = ? AND kind = ? AND salt IS NOT NULL").get(hash(key), kind);
+      return row && { salt: row.salt, sealed: row.sealed ?? undefined, boxId: row.box_id ?? undefined };
+    },
+    boxed(id: number, boxId: string): void {
+      db.prepare("UPDATE proofs SET box_id = ? WHERE id = ? AND salt IS NOT NULL").run(boxId, id);
+    },
+    localProofs(): { id: number; day: Day; boxId?: string; sealed: Uint8Array<ArrayBuffer> }[] {
+      return db.prepare("SELECT id, day, box_id, sealed FROM proofs WHERE sealed IS NOT NULL ORDER BY id").all()
+        .map((row: any) => ({ id: row.id, day: row.day, boxId: row.box_id ?? undefined, sealed: row.sealed }));
+    },
+    dropLocal(id: number): void {
+      db.prepare("UPDATE proofs SET sealed = NULL WHERE id = ?").run(id);
+    },
+
     /** Remembers the last clear look at each official page. A page that is down changes nothing. */
     noteSources(seen: Seen[], day: Day): void {
       for (const { url, rules, state } of seen) {
@@ -152,7 +186,7 @@ export function openStore(path: string) {
       return db.prepare("SELECT * FROM diary ORDER BY day DESC LIMIT ?").all(limit).map((row: any) => ({ ...row, reasons: JSON.parse(row.reasons) }));
     },
     /** Everything on disk, for the test that proves private links are not there. */
-    dump: () => ["cases", "notices", "invites", "diary", "replies", "sources"].map((table) => db.prepare(`SELECT * FROM ${table}`).all()),
+    dump: () => ["cases", "notices", "invites", "diary", "replies", "proofs", "sources"].map((table) => db.prepare(`SELECT * FROM ${table}`).all()),
     close: () => db.close(),
   };
 }

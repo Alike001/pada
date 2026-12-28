@@ -73,6 +73,28 @@ test("bad requests are refused with a reason, not a crash", async () => {
   assert.equal((await post("/api/cases", { ...told, junk: "x".repeat(20_000) })).status, 413);
   assert.equal((await fetch(`${base}/api/cases`, { method: "POST", body: "{}" })).status, 415);
 });
+test("a locked picture can be added, opened and removed, only with the case link", async () => {
+  await post("/api/cases", told);
+  const key = outbox.at(-1)!.text.match(/#case=([\w-]+)/)![1]!;
+  const add = (query: string, body: Uint8Array<ArrayBuffer>, auth = key, salt = "c2FsdHNhbHRzYWx0c2FsdA") =>
+    fetch(`${base}/api/case/proof/add?${query}`, { method: "POST", headers: { "content-type": "application/octet-stream", "x-half-key": salt, authorization: `Bearer ${auth}` }, body });
+  const sealed = new Uint8Array(40).fill(7);
+  const added = await add("kind=debit", sealed);
+  assert.equal(added.status, 200);
+  assert.deepEqual(((await added.json()) as any).proofs, [{ kind: "debit", day: "2026-12-28", inBox: false }]);
+  assert.equal((await add("kind=debit", sealed, "guess")).status, 404);
+  assert.equal((await add("kind=passport", sealed)).status, 400);
+  assert.equal((await add("kind=debit", sealed, key, "short")).status, 400);
+  assert.equal((await add("kind=debit", new Uint8Array(4))).status, 400);
+  assert.equal((await add("kind=debit", new Uint8Array(3_100_000))).status, 413);
+  const got = await post("/api/case/proof/open", { kind: "debit" }, key);
+  assert.equal(got.headers.get("x-half-key"), "c2FsdHNhbHRzYWx0c2FsdA");
+  assert.deepEqual(new Uint8Array(await got.arrayBuffer()), sealed);
+  assert.equal((await post("/api/case/proof/open", { kind: "debit" }, "guess")).status, 404);
+  const gone = (await (await post("/api/case/proof/remove", { kind: "debit" }, key)).json()) as any;
+  assert.deepEqual(gone.proofs, []);
+  assert.equal((await post("/api/case/proof/open", { kind: "debit" }, key)).status, 404);
+});
 test("the diary is public and holds no personal details", async () => {
   const r = await fetch(`${base}/api/diary`);
   assert.equal(r.status, 200);

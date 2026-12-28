@@ -434,3 +434,19 @@ section.last > .scene { max-width: none; margin: 1rem calc(-1 * var(--edge)) 0; 
   .sheet.torn { display: none; }
   .scene *, .phone *, .pulse i, .heard li { transition: none !important; animation: none !important; }
 }
+
+/* Proof pictures on a case */
+.proofs { list-style: none; padding: 0; margin: 1rem 0; }
+.proofs li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .8rem 0; border-top: 1px solid #d5daf0; }
+.proofs strong, .proofs small { display: block; line-height: 1.35; }
+.proofs small { color: var(--soft); }
+.proofs .acts { display: flex; gap: .9rem; flex: none; position: relative; }
+.proofs input:focus-visible + label { outline: 3px solid var(--marigold); outline-offset: 2px; }
+#proofs[inert] { opacity: .65; }
+#viewer { border: 0; border-radius: 1rem; padding: 1rem; max-width: min(94vw, 46rem); max-height: 92vh; }
+#viewer::backdrop { background: #10154acc; }
+#viewer canvas { display: block; max-width: 100%; margin-top: 1rem; border-radius: .5rem; }
+.card h2 + p { margin-top: .5rem; }
+.proofs + .button { margin-top: .4rem; }
+.said:not(:empty) { margin-top: 1rem; font-weight: 700; }
+#proofs > .fine { margin-top: 1rem; }

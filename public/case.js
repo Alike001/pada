@@ -1,6 +1,7 @@
 import { daysBetween } from "/rules/calendar.ts";
 import { shortDate } from "/rules/explain.ts";
 import { $, celebrate, drawBridge, el, renderResult } from "/result.js";
+import { renderProofs } from "/proofs.js";
 
 // The key stays after the # in the link, which browsers never send to a server on their own.
 const key = new URLSearchParams(location.hash.slice(1)).get("case") ?? "";
@@ -50,6 +51,8 @@ function show(c) {
   $("undo").hidden = !last;
   $("tell").textContent = back ? "Pressed by mistake?" : "Tell Pada what happened";
   $("tell").parentElement.hidden = back && !last;
+  $("proofs").hidden = back;
+  renderProofs($("proofs"), latest, key, show);
   $("heard").hidden = !c.forwardTo || back;
   $("forward").replaceChildren("Forward their email to ", el("a", { href: `mailto:${c.forwardTo}`, textContent: c.forwardTo }), ` from ${c.email}. Pada tells you what it means, then deletes it.`);
   $("replies").replaceChildren(...c.heard.toReversed().map((r) => el("li", {}, el("small", { textContent: shortDate(r.day) }), r.means)));

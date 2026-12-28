@@ -23,12 +23,14 @@
           <p id="forward"></p>
           <ol id="replies"></ol>
         </div>
+        <div class="card" id="proofs" hidden></div>
         <details class="card"><summary>Privacy and deleting</summary>
           <p>Anyone with this link can open your case, so don't share it.</p>
-          <p>Deleting removes your dates, the amount and your email from Pada. It can't be undone.</p>
+          <p>Deleting removes your dates, the amount and your email from Pada, and destroys the key to your pictures so no one can open them again. It can't be undone.</p>
           <p><button class="button quiet dark" id="delete" type="button">Delete my case</button></p>
         </details>
       </div>
     </div>
   </div>
+  <dialog id="viewer" aria-label="Your picture"><form method="dialog"><button class="button">Close</button></form><div id="picture"></div></dialog>
 </div>

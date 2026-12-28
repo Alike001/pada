@@ -1,7 +1,9 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
+import { box } from "./box.ts";
 import { agentMail, agentMailInbox } from "./mail.ts";
 import type { Inbox } from "./mailbox.ts";
+import type { Vault } from "./proof.ts";
 import { openStore } from "./store.ts";
 import { Refused, type Send } from "./watch.ts";
 
@@ -10,7 +12,21 @@ export function live() {
   const folder = process.env.PADA_DATA ?? new URL("../data", import.meta.url).pathname;
   mkdirSync(folder, { recursive: true, mode: 0o700 });
   const address = process.env.PADA_INBOX || undefined;
-  return { address, store: openStore(`${folder}/pada.db`), ...mail(address), site: process.env.PADA_SITE ?? "http://localhost:8080" };
+  const vault: Vault | undefined = address ? box(connector("box")) : undefined; // both exist only on the Sprite
+  return { address, store: openStore(`${folder}/pada.db`), ...mail(address), vault, site: process.env.PADA_SITE ?? "http://localhost:8080" };
+}
+
+/** Asks the Sprite where a connector is, the first time it is needed. */
+function connector(name: string): () => string {
+  let found: string | undefined;
+  return () => {
+    if (!found) {
+      const answer = JSON.parse(execFileSync("sprite-env", ["connectors", "find", name], { encoding: "utf8", timeout: 20_000 }));
+      if (!answer.connector?.gateway_base_url) throw new Error(`The ${name} connector is not available`);
+      found = answer.connector.gateway_base_url as string;
+    }
+    return found;
+  };
 }
 
 function mail(address: string | undefined): { send: Send; inbox?: Inbox } {
@@ -21,15 +37,7 @@ function mail(address: string | undefined): { send: Send; inbox?: Inbox } {
       },
     };
   }
-  let found: string | undefined;
-  const gateway = () => {
-    if (!found) {
-      const { connector } = JSON.parse(execFileSync("sprite-env", ["connectors", "find", "agentmail"], { encoding: "utf8", timeout: 20_000 }));
-      if (!connector?.gateway_base_url) throw new Error("The AgentMail connector is not available");
-      found = connector.gateway_base_url as string;
-    }
-    return found;
-  };
+  const gateway = connector("agentmail");
   return {
     send: async (letter) => agentMail(gateway(), address)(letter),
     inbox: { list: async () => agentMailInbox(gateway(), address).list(), remove: async (id) => agentMailInbox(gateway(), address).remove(id) },

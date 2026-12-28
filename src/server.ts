@@ -5,6 +5,7 @@ import { check, todayIn, view, type Input } from "./check.ts";
 import { live } from "./live.ts";
 import { readMail, type Inbox } from "./mailbox.ts";
 import { PAGES, renderPage } from "./pages.ts";
+import { keepProof, PROOFS, readProof, type Proof, type Vault } from "./proof.ts";
 import { explainReply } from "./reply.ts";
 import type { Milestone, Store, Watched } from "./store.ts";
 import { invite, Refused, type Send } from "./watch.ts";
@@ -17,13 +18,13 @@ function loadSite(): Map<string, { type: string; body: Buffer | string }> {
   const site = new Map<string, { type: string; body: Buffer | string }>();
   for (const path of Object.keys(PAGES)) site.set(path, { type: "text/html; charset=utf-8", body: renderPage(path) });
   site.set("/style.css", { type: "text/css; charset=utf-8", body: read("../public/style.css") });
-  for (const script of ["home", "start", "live", "proof", "case", "result"]) site.set(`/${script}.js`, { type: JS, body: read(`../public/${script}.js`) });
+  for (const script of ["home", "start", "live", "proof", "case", "result", "proofs"]) site.set(`/${script}.js`, { type: JS, body: read(`../public/${script}.js`) });
   site.set("/icon.svg", { type: "image/svg+xml", body: read("../public/icon.svg") });
   for (const font of ["body", "body-bold", "body-ext", "body-ext-bold", "numerals"]) {
     site.set(`/fonts/${font}.woff2`, { type: "font/woff2", body: read(`../public/fonts/${font}.woff2`) });
   }
   // The browser runs the same rule files the server does, so anyone can check them.
-  for (const file of ["calendar", "rules", "decide", "explain", "message", "check", "bridge", "reply"]) {
+  for (const file of ["calendar", "rules", "decide", "explain", "message", "check", "bridge", "reply", "seal", "pdf"]) {
     site.set(`/rules/${file}.ts`, { type: JS, body: stripTypeScriptTypes(read(`./${file}.ts`).toString()) });
   }
   return site;
@@ -36,10 +37,11 @@ const HEADERS = {
 };
 
 /** Without an `address`, Pada has no mailbox and offers no email. */
-type App = { now: () => Date; store: Store; send: Send; site: string; address?: string; inbox?: Inbox };
+type App = { now: () => Date; store: Store; send: Send; site: string; address?: string; inbox?: Inbox; vault?: Vault };
 const MAIL_EVERY_MS = 10_000;
 const MILESTONES: Milestone[] = ["complained", "pushed", "escalated", "refunded"];
 const MAX_BODY = 10_000;
+const MAX_PICTURE = 3_000_000;
 
 class HttpError extends Error {
   status: number;
@@ -63,12 +65,29 @@ async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> 
   throw new HttpError(400, "Send a JSON object.");
 }
 
+async function readBytes(req: IncomingMessage): Promise<Uint8Array<ArrayBuffer>> {
+  if (Number(req.headers["content-length"]) > MAX_PICTURE) throw new HttpError(413, "That picture is too big.");
+  const parts: Buffer[] = [];
+  let size = 0;
+  for await (const part of req) {
+    size += part.length;
+    if (size > MAX_PICTURE) throw new HttpError(413, "That picture is too big.");
+    parts.push(part);
+  }
+  return new Uint8Array(Buffer.concat(parts));
+}
+
+const readKind = (value: unknown): Proof => {
+  if (!PROOFS.includes(value as Proof)) throw new HttpError(400, `kind must be one of: ${PROOFS.join(", ")}`);
+  return value as Proof;
+};
+
 const onlyText = (body: Record<string, unknown>): Input =>
   Object.fromEntries(Object.entries(body).filter((entry): entry is [string, string] => typeof entry[1] === "string"));
 
 const hideEmail = (email: string) => `${email[0]}••${email.slice(email.indexOf("@"))}`;
 
-export function app({ now, store, send, site: home, address, inbox }: App) {
+export function app({ now, store, send, site: home, address, inbox, vault }: App) {
   const site = loadSite();
   let readAt = 0;
   let reading: Promise<void> | undefined;
@@ -95,8 +114,32 @@ export function app({ now, store, send, site: home, address, inbox }: App) {
   const show = (key: string, c: Watched) => {
     const { id, email, confirmed, ...facts } = c;
     const heard = store.events(key).map(({ day, what }) => ({ day, what, means: explainReply(what, c, todayIn(c.country, now())) }));
-    return { ...view(c, todayIn(c.country, now())), ...facts, email: hideEmail(email), notices: store.notices(key), heard, forwardTo: address };
+    return { ...view(c, todayIn(c.country, now())), ...facts, email: hideEmail(email), notices: store.notices(key), proofs: store.proofs(key), heard, forwardTo: address };
   };
+
+  const findCase = (req: IncomingMessage) => {
+    const key = req.headers.authorization?.replace(/^Bearer /, "") ?? "";
+    const found = store.find(key);
+    if (!found) throw new HttpError(404, "There is no case here. It may have been deleted.");
+    return { key, found };
+  };
+
+  /** A picture arrives already locked by the browser. Pada can't open it from what it stores. */
+  async function addPicture(query: string, req: IncomingMessage, res: ServerResponse) {
+    const { key, found } = findCase(req);
+    const kind = readKind(new URLSearchParams(query).get("kind"));
+    const salt = String(req.headers["x-half-key"] ?? "");
+    if (!/^[\w-]{22}$/.test(salt)) throw new HttpError(400, "The half key is missing.");
+    const sealed = await readBytes(req);
+    if (sealed.length < 29) throw new HttpError(400, "The picture is empty.");
+    try {
+      await keepProof(store, vault, key, kind, salt, sealed, todayIn(found.country, now()));
+    } catch (error) {
+      if (error instanceof Refused) throw new HttpError(400, error.message);
+      throw error;
+    }
+    json(res, 200, show(key, store.find(key)!));
+  }
 
   async function change(path: string, req: IncomingMessage, res: ServerResponse) {
     const body = await readJson(req);
@@ -113,15 +156,22 @@ export function app({ now, store, send, site: home, address, inbox }: App) {
       return json(res, 202, { sent: true });
     }
 
-    const key = req.headers.authorization?.replace(/^Bearer /, "") ?? "";
-    const found = store.find(key);
-    if (!found) throw new HttpError(404, "There is no case here. It may have been deleted.");
+    const { key, found } = findCase(req);
     if (path === "/api/case/open") store.confirm(key, now());
     else if (path === "/api/case/mail") await checkMail();
     else if (path === "/api/case/did") {
       const what = body.what as Milestone;
       if (!MILESTONES.includes(what)) throw new HttpError(400, `what must be one of: ${MILESTONES.join(", ")}`);
       store.record(key, what, body.undo === true ? null : todayIn(found.country, now()));
+    } else if (path === "/api/case/proof/open") {
+      const got = await readProof(store, vault, key, readKind(body.kind)).catch(() => {
+        throw new HttpError(503, "Your picture is safe in Box, but Box can't be reached right now. Try again later.");
+      });
+      if (!got) throw new HttpError(404, "There is no picture here.");
+      res.writeHead(200, { ...HEADERS, "content-type": "application/octet-stream", "cache-control": "no-store", "x-half-key": got.salt });
+      return res.end(got.sealed);
+    } else if (path === "/api/case/proof/remove") {
+      store.dropProof(key, readKind(body.kind));
     } else if (path === "/api/case/delete") {
       store.remove(key);
       return json(res, 200, { deleted: true });
@@ -149,6 +199,7 @@ export function app({ now, store, send, site: home, address, inbox }: App) {
     const [path = "/", query = ""] = (req.url ?? "/").split(/\?(.*)/s);
     try {
       if (req.method === "GET" || req.method === "HEAD") look(path, query, res);
+      else if (req.method === "POST" && path === "/api/case/proof/add") await addPicture(query, req, res);
       else if (req.method === "POST") await change(path, req, res);
       else throw new HttpError(405, "Use GET or POST.");
     } catch (error) {
