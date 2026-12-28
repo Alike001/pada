@@ -23,11 +23,17 @@ const MENU = [["/live", "At work"], ["/proof", "Proof"], ["/questions", "Questio
 /** The maker's own case. The home page plays these two weeks. */
 export const REAL = { country: "NG", sentOn: "2026-12-24", complainedOn: "2026-12-24" } as const;
 
+/** Pada's name, standing where the city was, with snow on every ledge. */
+const NAME = ["snow-cap", "letters"].map((part) => `<text class="${part}" x="750" y="${part === "letters" ? 212 : 198}" textLength="1240" lengthAdjust="spacingAndGlyphs">PADA</text>`).join("");
+
 /** The page ends where the journey does: the new year, and the bus across the bridge. */
-const ENDING = `<section class="last">
+const ENDING = `<section class="last snowy">
   <h2>Money gone? Start here.</h2>
   <a class="button" href="/start">Check my transfer</a>
-  <div class="scene arrived night">${bridge(play(REAL, REAL.sentOn, 15), REAL.sentOn).replaceAll('id="dawn"', 'id="morning"').replaceAll("#dawn", "#morning")}</div>
+  <div class="scene arrived night">${bridge(play(REAL, REAL.sentOn, 15), REAL.sentOn)
+    .replaceAll('id="dawn"', 'id="morning"').replaceAll("#dawn", "#morning")
+    .replace('viewBox="0 0 1500 350"', 'viewBox="0 -300 1500 650"')
+    .replace('<g class="pillars">', `<g class="wordmark">${NAME}</g><g class="pillars">`)}</div>
 </section>
 `;
 
@@ -44,27 +50,30 @@ export function renderPage(path: string): string {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${page.title}</title>
 <meta name="description" content="${page.description}">${page.private ? '\n<meta name="robots" content="noindex">' : ""}
-<meta name="theme-color" content="#232c86">
+<meta name="theme-color" content="#c3d6ff">
 <link rel="icon" href="/icon.svg">
-<link rel="preload" href="/fonts/numerals.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/head.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body class="page-${page.file}">
 <a class="skip" href="#main">Skip to the page</a>
 <header class="bar">
-  <a class="name" href="/"><img src="/icon.svg" alt="" width="34" height="34">Pada</a>
+  <a class="name" href="/"><img src="/icon.svg" alt="" width="38" height="38">Pada</a>
   <nav aria-label="Main">
       ${menu}
   </nav>
+  <button class="snow-switch" id="snow" type="button" role="switch" aria-checked="false" hidden><span>Let it snow</span><i></i></button>
   <a class="button small" id="my-case" href="/start">Check my transfer</a>
 </header>
-<main id="main">
+<main id="main"${path === "/start" ? ' class="snowy"' : ""}>
 ${body}</main>
 <footer>
+  <nav aria-label="More pages"><a href="/">Home</a> ${menu}</nav>
   <p><strong>Pada</strong> is Yoruba for “come back”. It is independent, and not a bank or a regulator.</p>
   <p>Runs on a Fly.io Sprite. Built for Hack-mas 2026.</p>
 </footer>
 <script type="module" src="/mine.js"></script>
+<script type="module" src="/snow.js"></script>
 ${page.script ? `<script type="module" src="/${page.script}.js"></script>\n` : ""}</body>
 </html>
 `;

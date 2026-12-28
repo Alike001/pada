@@ -95,7 +95,7 @@ function run() {
   const tick = () => {
     show(at + 1, true);
     if (steps.some((s) => s.day === frames[at].day) || at === frames.length - 1) return ready();
-    later(frames[at].kind === "off" ? 1100 : 1500, tick);
+    later(frames[at].day.endsWith("-01-01") ? 4200 : frames[at].kind === "off" ? 1100 : 1500, tick); // time to see the new year in
   };
   later(900, tick);
 }
@@ -196,7 +196,7 @@ $("panic").addEventListener("click", () => {
 
 const bubbles = [...$("bubbles").children];
 function readBubble(chosen) {
-  bubbles.forEach((b) => b.setAttribute("aria-pressed", b === chosen));
+  bubbles.forEach((b, i) => { b.setAttribute("aria-pressed", b === chosen); $("faces").children[i].hidden = b !== chosen; });
   $("means").textContent = explainReply(readReply(chosen.textContent, 5000), REAL, todayIn("NG", new Date()));
 }
 bubbles.forEach((b) => b.addEventListener("click", () => readBubble(b)));

@@ -24,7 +24,7 @@ function skyline(WIDTH: number, seed: number, base: number, low: number, high: n
   for (let x = -20; x < WIDTH; ) {
     const w = 36 + next() * 44;
     const h = low + next() * (high - low);
-    out += rect(x, base - h, w, h, name);
+    out += rect(x, base - h, w, h, name) + rect(x - 2, base - h - 4, w + 4, 7, "cap").replace("/>", ' rx="3.500"/>');
     if (h > high * 0.8) out += rect(x + w / 2 - 1.5, base - h - 18, 3, 18, name);
     if (lights) {
       for (let y = base - h + 12; y < base - 26; y += 20) for (let wx = x + 8; wx < x + w - 10; wx += 15) if (next() < 0.36) out += rect(wx, y, 6, 9, "lit");
@@ -35,7 +35,7 @@ function skyline(WIDTH: number, seed: number, base: number, low: number, high: n
 }
 
 const palm = (x: number, y: number, size: number) =>
-  `<g class="palm" transform="translate(${x} ${y}) scale(${size})"><path d="M-3 0q5-34 0-66h5q6 32 3 66z"/><path d="M0-66q-22-16-40 2 20-6 40 0zM0-66q22-18 42 0-22-5-42 0zM0-66q-12-24-32-24 18 8 32 24zM0-66q10-24 30-26-16 10-30 26zM0-66q-26 0-30 22 12-16 30-22zM0-66q26 0 32 20-14-14-32-20z"/></g>`;
+  `<g class="palm" transform="translate(${x} ${y}) scale(${size})"><path d="M-3 0q5-34 0-66h5q6 32 3 66z"/><path d="M0-66q-22-16-40 2 20-6 40 0zM0-66q22-18 42 0-22-5-42 0zM0-66q-12-24-32-24 18 8 32 24zM0-66q10-24 30-26-16 10-30 26zM0-66q-26 0-30 22 12-16 30-22zM0-66q26 0 32 20-14-14-32-20z"/><path class="cap" d="M0-68q-22-16-40 2 20-10 40 4 22-14 42-4-22-14-42-2z"/></g>`;
 
 /** Everything behind and under the road. A narrow picture shows less city, not a smaller one. */
 function scenery(width: number): { behind: string; canoe: string } {
@@ -53,9 +53,9 @@ function scenery(width: number): { behind: string; canoe: string } {
   };
 }
 
-const BUS = `<g class="bus"><g transform="translate(-76 0)"><path class="yellow" d="M22 158h92q12 0 17 12l9 20q3 6 3 12v8H12v-40q0-12 10-12z"/><path class="stripe" d="M12 190h130l1 8H12zM12 202h131v3H12z"/><path class="glass" d="M22 165h20v18H20v-13q0-5 2-5zM47 165h22v18H47zM74 165h22v18H74zM101 165h12q7 0 10 7l5 11h-27z"/><circle class="lamp" cx="139" cy="200" r="4"/><g class="wheel"><circle cx="40" cy="210" r="10"/><circle cx="114" cy="210" r="10"/></g><g class="hub"><circle cx="40" cy="210" r="4"/><circle cx="114" cy="210" r="4"/></g></g></g>`;
+const BUS = `<g class="bus"><g transform="translate(-76 0)"><path class="yellow" d="M22 158h92q12 0 17 12l9 20q3 6 3 12v8H12v-40q0-12 10-12z"/><path class="cap" d="M20 160q-2-9 9-9 8-6 18-2 12-6 24-1 12-5 22 0 12-3 18 3 8 1 10 9z"/><path class="stripe" d="M12 190h130l1 8H12zM12 202h131v3H12z"/><path class="glass" d="M22 165h20v18H20v-13q0-5 2-5zM47 165h22v18H47zM74 165h22v18H74zM101 165h12q7 0 10 7l5 11h-27z"/><circle class="lamp" cx="139" cy="200" r="4"/><g class="wheel"><circle cx="40" cy="210" r="10"/><circle cx="114" cy="210" r="10"/></g><g class="hub"><circle cx="40" cy="210" r="4"/><circle cx="114" cy="210" r="4"/></g></g></g>`;
 
-const isHoliday = (day: Day) => day.slice(5) >= "12-15" || day.slice(5) <= "01-06";
+export const isHoliday = (day: Day) => day.slice(5) >= "12-15" || day.slice(5) <= "01-06";
 
 /** Bulbs hung between two lamp posts. Each day that passes switches on its own string. */
 function lights(x: number, gap: number): string {

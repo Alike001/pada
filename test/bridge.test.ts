@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bridge } from "../src/bridge.ts";
+import { bridge, isHoliday } from "../src/bridge.ts";
 import { countedDays, play } from "../src/explain.ts";
 
 const told = { country: "NG", sentOn: "2026-12-24", complainedOn: "2026-12-24" } as const;
@@ -48,4 +48,11 @@ test("on a phone, no sign for a day to act goes missing", () => {
   for (const word of ["Told bank", "Follow up", "CBN"]) assert.match(svg, new RegExp(`>${word}<`), word);
   const boards = [...svg.matchAll(/class="board" x="([\d.-]+)" y="\d+" width="([\d.]+)"/g)].map(([, x, w]) => [Number(x), Number(x) + Number(w)] as const).sort((a, b) => a[0] - b[0]);
   for (let i = 1; i < boards.length; i++) assert.ok(boards[i]![0] >= boards[i - 1]![1], "signs don't touch");
+});
+test("snow and lights belong to the holidays, 15 December to 6 January", () => {
+  for (const day of ["2026-12-15", "2026-12-31", "2027-01-01", "2027-01-06"]) assert.equal(isHoliday(day), true, day);
+  for (const day of ["2026-12-14", "2027-01-07", "2026-06-10"]) assert.equal(isHoliday(day), false, day);
+});
+test("roofs, palms and the bus carry snow that can be switched off", () => {
+  assert.ok(count(bridge(countedDays(told, "2026-12-28"), "2026-12-28"), /class="cap"/g) > 10);
 });

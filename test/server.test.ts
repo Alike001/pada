@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import type { AddressInfo } from "node:net";
@@ -152,4 +153,13 @@ test("nothing on the site tells people to push their bank", async () => {
     const words = (await (await fetch(base + path)).text()).replace(/<[^>]+>/g, " ");
     assert.doesNotMatch(words, /\bpush/i, path);
   }
+});
+test("every page has a snow switch, and photos are credited in the README instead of on the page", async () => {
+  for (const path of ["/", "/start", "/live", "/proof", "/questions", "/case"]) assert.match(await (await fetch(base + path)).text(), /id="snow"[^>]*role="switch"/, path);
+  const home = await (await fetch(base + "/")).text();
+  assert.doesNotMatch(home, /unsplash/i);
+  const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+  const photos = [...home.matchAll(/src="\/photos\/([\w-]+)\.webp"/g)].map((m) => m[1]!);
+  assert.equal(photos.length, 4);
+  for (const photo of photos) assert.ok(readme.includes(`${photo}.webp`), photo);
 });

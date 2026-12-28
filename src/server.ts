@@ -18,10 +18,10 @@ function loadSite(): Map<string, { type: string; body: Buffer | string }> {
   const site = new Map<string, { type: string; body: Buffer | string }>();
   for (const path of Object.keys(PAGES)) site.set(path, { type: "text/html; charset=utf-8", body: renderPage(path) });
   site.set("/style.css", { type: "text/css; charset=utf-8", body: read("../public/style.css") });
-  for (const script of ["home", "start", "live", "proof", "case", "result", "proofs", "mine"]) site.set(`/${script}.js`, { type: JS, body: read(`../public/${script}.js`) });
-  site.set("/photos/phone.jpg", { type: "image/jpeg", body: read("../public/photos/phone.jpg") });
+  for (const script of ["home", "start", "live", "proof", "case", "result", "proofs", "mine", "snow"]) site.set(`/${script}.js`, { type: JS, body: read(`../public/${script}.js`) });
+  for (const photo of ["waiting", "guessing", "asking", "happy"]) site.set(`/photos/${photo}.webp`, { type: "image/webp", body: read(`../public/photos/${photo}.webp`) });
   site.set("/icon.svg", { type: "image/svg+xml", body: read("../public/icon.svg") });
-  for (const font of ["body", "body-bold", "body-ext", "body-ext-bold", "numerals"]) {
+  for (const font of ["body", "body-bold", "body-ext", "body-ext-bold", "head", "head-ext", "danfo"]) {
     site.set(`/fonts/${font}.woff2`, { type: "font/woff2", body: read(`../public/fonts/${font}.woff2`) });
   }
   // The browser runs the same rule files the server does, so anyone can check them.

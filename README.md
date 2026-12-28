@@ -86,4 +86,9 @@ Pada can't promise a refund, and it isn't legal advice. It is not a bank or a re
 
 ## Credits
 
-The photo on the home page is by [Olumide Bamgbelu](https://unsplash.com/photos/Ciba8rvHYng), under the Unsplash License.
+Photos are free to use under the [Unsplash License](https://unsplash.com/license). The people in them are not Pada users.
+
+- `waiting.webp`, `guessing.webp` and `asking.webp`: [Maiye Jeremiah](https://unsplash.com/@seyce)
+- `happy.webp`: [Nimi Diffa](https://unsplash.com/@1nimidiffa_)
+
+Fonts are under the SIL Open Font License: Atkinson Hyperlegible Next, Grandstander, and [Danfo](https://github.com/Afrotype/danfo), drawn from the lettering on Lagos buses.

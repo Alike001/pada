@@ -1,1 +1,1 @@
-Atkinson Hyperlegible Next and Big Shoulders are used under the SIL Open Font License 1.1 (https://openfontlicense.org).
+Atkinson Hyperlegible Next, Grandstander (Copyright 2020 The Grandstander Project Authors) and Danfo (Copyright 2023 The Danfo Project Authors) are used under the SIL Open Font License 1.1 (https://openfontlicense.org).

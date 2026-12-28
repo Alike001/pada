@@ -51,7 +51,7 @@ function sheet() {
   pen.fillRect(0, 0, A4.width, A4.height);
   let y = 150;
   const write = (text, { size = 38, bold = false, face = "Atkinson", colour = "#181c3f", x = 130, after = 18 } = {}) => {
-    pen.font = `${bold ? (face === "Shoulders" ? 800 : 700) : 400} ${size}px ${face}, sans-serif`;
+    pen.font = `${bold ? (face === "Grand" ? 800 : 700) : 400} ${size}px ${face}, sans-serif`;
     pen.fillStyle = colour;
     let line = "";
     const put = () => { y += size * 1.35; pen.fillText(line, x, y); };
@@ -79,7 +79,7 @@ function timeline(c) {
 function cover(c, added) {
   const { canvas, pen, write, gap, at } = sheet();
   const amount = c.amount ? `${c.country === "NG" ? "₦" : "₹"}${c.amount.toLocaleString(c.country === "NG" ? "en-NG" : "en-IN")}` : "";
-  write(amount ? `Failed transfer of ${amount}` : "Failed transfer", { size: 96, bold: true, face: "Shoulders", colour: "#232c86", after: 10 });
+  write(amount ? `Failed transfer of ${amount}` : "Failed transfer", { size: 80, bold: true, face: "Grand", colour: "#232c86", after: 10 });
   write(`Record made on ${longDate(c.today)}`, { colour: "#535a86", after: 60 });
   write("What happened", { size: 50, bold: true, after: 14 });
   for (const [day, what] of timeline(c)) {
@@ -104,7 +104,7 @@ function cover(c, added) {
 
 function picturePage(picture, title) {
   const { canvas, pen, write, at } = sheet();
-  write(title, { size: 60, bold: true, face: "Shoulders", colour: "#232c86", after: 40 });
+  write(title, { size: 52, bold: true, face: "Grand", colour: "#232c86", after: 40 });
   const room = { width: A4.width - 260, height: A4.height - at() - 100 };
   const scale = Math.min(room.width / picture.width, room.height / picture.height, 2);
   pen.drawImage(picture, 130, at(), picture.width * scale, picture.height * scale);
@@ -113,7 +113,7 @@ function picturePage(picture, title) {
 
 async function makeFile(c, key) {
   const added = KINDS.filter((k) => c.proofs.some((p) => p.kind === k.kind));
-  await Promise.all(["400 38px Atkinson", "700 38px Atkinson", "800 96px Shoulders"].map((f) => document.fonts.load(f, "₦A1")));
+  await Promise.all(["400 38px Atkinson", "700 38px Atkinson", "800 80px Grand"].map((f) => document.fonts.load(f, "₦A1")));
   const pictures = await Promise.all(added.map((k) => fetchPicture(key, k.kind)));
   const canvases = [cover(c, added), ...pictures.map((p, i) => picturePage(p, `${i + 1}. ${added[i].onPaper}`))];
   const pages = [];
