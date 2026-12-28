@@ -1,0 +1,102 @@
+import { addDays, addWorkingDays, daysBetween, isWorkingDay, type Day } from "./calendar.ts";
+import { decide, type Case, type Decision } from "./decide.ts";
+import { NIGERIA } from "./rules.ts";
+
+export type Step = { day: Day; kind: "event" | "off" | "bank" | "wait" | "act"; note: string };
+export type Frame = Step & { decision: Decision; sent: number };
+
+const MONTHS = "January February March April May June July August September October November December".split(" ");
+const WEEKDAYS = "Sunday Monday Tuesday Wednesday Thursday Friday Saturday".split(" ");
+
+export const longDate = (day: Day): string => `${Number(day.slice(8))} ${MONTHS[Number(day.slice(5, 7)) - 1]} ${day.slice(0, 4)}`;
+export const weekday = (day: Day): string => WEEKDAYS[new Date(`${day}T00:00:00Z`).getUTCDay()]!;
+const shortDate = (day: Day): string => `${weekday(day)} ${longDate(day).slice(0, -5)}`;
+
+const ACTS = { complain: "Complain now", push: "You can push", escalate: "Go to the regulator" } as const;
+
+/** Which of the bank's three working days `day` is, or 0 when it is none of them. */
+function bankDay(c: Case, day: Day): number {
+  if (c.country !== "NG" || !c.complainedOn || !isWorkingDay(day, NIGERIA.holidays)) return 0;
+  return [1, 2, 3].find((n) => addWorkingDays(c.complainedOn!, n, NIGERIA.holidays) === day) ?? 0;
+}
+
+function dayOff(c: Case, day: Day): string {
+  if (c.country !== "NG") return "";
+  if (NIGERIA.holidays.has(day)) return "Public holiday";
+  return isWorkingDay(day, NIGERIA.holidays) ? "" : "Weekend";
+}
+
+function step(c: Case, day: Day): Step {
+  const { action } = decide(c, day);
+  if (day === c.complainedOn) return { day, kind: "event", note: "You complained" };
+  if (action !== "wait" && action !== "done") return { day, kind: "act", note: ACTS[action] };
+  const off = dayOff(c, day);
+  if (off) return { day, kind: "off", note: off };
+  const n = bankDay(c, day);
+  if (n) return { day, kind: "bank", note: `Bank's day ${n} of 3` };
+  return { day, kind: "wait", note: day === c.sentOn ? "Transfer failed" : "Waiting" };
+}
+
+/** Every day from the start of the count to the day Pada may next act. */
+export function countedDays(c: Case, today: Day): Step[] {
+  const start = c.complainedOn ?? c.sentOn;
+  const decision = decide(c, today);
+  const end = decision.until ?? today;
+  return Array.from({ length: daysBetween(start, end) + 1 }, (_, i) => step(c, addDays(start, i)));
+}
+
+/** Runs the real rules one day at a time, doing what Pada suggests when it suggests it. */
+export function play(start: Case, from: Day, days: number): Frame[] {
+  const c = { ...start };
+  let sent = 0;
+  return Array.from({ length: days }, (_, i) => {
+    const day = addDays(from, i);
+    const frame = { ...step(c, day), decision: decide(c, day) };
+    const { action } = frame.decision;
+    if (action === "complain") c.complainedOn = day;
+    if (action === "push") c.pushedOn = day;
+    if (action === "escalate") c.escalatedOn = day;
+    if (action !== "wait" && action !== "done") sent++;
+    return { ...frame, sent };
+  });
+}
+
+/** The answer in one word, and the reason in plain words. */
+export function answer(c: Case, today: Day): { title: string; because: string } {
+  const d = decide(c, today);
+  const late = d.owedPerDelay
+    ? `The bank had until ${shortDate(addDays(c.sentOn, 1))}. The rule adds ₹100 for each day after that: ₹${d.owedPerDelay} so far.`
+    : "";
+  switch (d.action) {
+    case "done":
+      return { title: "Done", because: "The money is back. There is nothing left to send." };
+    case "complain":
+      return { title: "Complain", because: late || "The bank's clock starts when you complain. Send one clear message today." };
+    case "push":
+      return { title: "Push", because: "The bank's 3 working days have passed. Send one polite message today." };
+    case "escalate":
+      return c.country === "NG"
+        ? { title: "Go higher", because: "Two weeks have passed since you complained. You can now take it to the Central Bank of Nigeria." }
+        : { title: "Go higher", because: "One month has passed since you complained. You can now go to the RBI Ombudsman." };
+    case "wait":
+      return { title: "Wait", because: whyWait(c, today, d, late) };
+  }
+}
+
+function whyWait(c: Case, today: Day, d: Decision, late: string): string {
+  if (!d.until) return "Your case is with the regulator. Pada will not send anything more to the bank.";
+  if (c.country === "IN") {
+    return c.complainedOn
+      ? `${late} If it is still not solved, you can go to the RBI Ombudsman on ${shortDate(d.until)}.`.trim()
+      : `The bank has until ${shortDate(addDays(c.sentOn, 1))} to reverse it.`;
+  }
+  const off = dayOff(c, today);
+  const today_ = off === "Weekend" ? "Banks are closed at the weekend." : off ? "Today is a public holiday." : "";
+  if (d.rule === "ng-2-weeks") return `${today_} If it is still not solved, you can go to the Central Bank of Nigeria on ${shortDate(d.until)}.`.trim();
+  const lastDay = addWorkingDays(c.complainedOn!, 3, NIGERIA.holidays);
+  if (today > lastDay) return `${today_} The bank's 3 working days have passed, so you can push on ${shortDate(d.until)}.`.trim();
+  const n = bankDay(c, today);
+  return n
+    ? `This is day ${n} of the bank's 3 working days, which end on ${shortDate(lastDay)}.`
+    : `${today_} The bank's 3 working days end on ${shortDate(lastDay)}.`.trim();
+}

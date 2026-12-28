@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pada: know when to push your bank</title>
+<meta name="description" content="Transfer failed and the money is gone? Pada counts the bank's days, tells you when to wait and when to push, and proves why.">
+<meta name="theme-color" content="#232c86">
+<link rel="icon" href="/icon.svg">
+<link rel="preload" href="/fonts/numerals.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<a class="skip" href="#check">Check my transfer</a>
+
+<div class="hero">
+  <header class="bar">
+    <a class="name" href="/">Pada</a>
+    <nav aria-label="Main">
+      <a href="#how">How it works</a>
+      <a href="#proof">The proof</a>
+      <a class="button small" href="#check">Check my transfer</a>
+    </nav>
+  </header>
+
+  <main class="opening">
+    <div class="pitch">
+      <h1><span>Transfer failed.</span> <span>Money gone.</span> <span>The bank says wait.</span></h1>
+      <p class="lead">Pada tells you how long to wait, when to push, and shows you the official rule behind it.</p>
+      <p class="actions">
+        <a class="button" href="#check">Check my transfer</a>
+        <button class="button quiet" id="play" type="button">Watch two weeks in 30 seconds</button>
+      </p>
+      <p class="fine">Free. No sign-up. We never ask for a PIN, password or account number.</p>
+    </div>
+
+    <section class="demo" aria-label="Simulation of a ₦5,000 failed transfer">
+      <div class="calendar" id="calendar">
+        <div class="sheet" id="sheet">
+          <p class="month" id="month">December 2026</p>
+          <p class="number" id="number">25</p>
+          <p class="weekday" id="weekday">Friday</p>
+          <p class="note" id="note">You complained</p>
+        </div>
+      </div>
+      <ol class="strip" id="strip" aria-hidden="true"></ol>
+      <p class="verdict" id="verdict" aria-live="polite"><strong>Wait.</strong> The bank's 3 working days end on Thursday 31 December.</p>
+      <div class="tally">
+        <p><span id="sent">0</span> messages sent since the first complaint</p>
+        <button class="button quiet" id="panic" type="button">Send 50 emails now</button>
+      </div>
+      <p class="fine">A simulation that runs Pada's real rules.</p>
+    </section>
+  </main>
+</div>
+
+<section class="check" id="check">
+  <div class="intro">
+    <h2>Check my transfer</h2>
+    <p>Answer what you know. It runs on your own device, so your answers are not sent to us.</p>
+  </div>
+  <div class="desk">
+    <form id="form" novalidate>
+      <fieldset>
+        <legend>Where is your bank?</legend>
+        <label><input type="radio" name="country" value="NG" checked> Nigeria</label>
+        <label><input type="radio" name="country" value="IN"> India</label>
+      </fieldset>
+      <fieldset>
+        <legend>Did money leave your account?</legend>
+        <p class="hint">Check your balance. A screen that says “failed” can be wrong.</p>
+        <label><input type="radio" name="debited" value="yes" checked> Yes</label>
+        <label><input type="radio" name="debited" value="no"> No</label>
+        <label><input type="radio" name="debited" value="unsure"> Not sure</label>
+      </fieldset>
+      <div id="dates">
+        <p class="field">
+          <label for="sent-on">When did you make the transfer?</label>
+          <input type="date" id="sent-on" name="sent">
+        </p>
+        <p class="field">
+          <label for="complained-on">When did you first tell your bank? <span class="hint">Leave empty if you haven't yet.</span></label>
+          <input type="date" id="complained-on" name="complained">
+        </p>
+        <p class="field">
+          <label for="amount">How much was it? <span class="hint">Only used to write your message.</span></label>
+          <input type="text" inputmode="decimal" id="amount" name="amount" autocomplete="off">
+        </p>
+      </div>
+      <p class="error" id="error" role="alert" hidden></p>
+      <button class="button" type="submit">Tell me what to do</button>
+    </form>
+    <div class="result" id="result" aria-live="polite">
+      <p class="empty">Your answer will appear here, with every day counted and the rule it came from.</p>
+    </div>
+  </div>
+</section>
+
+<section class="story">
+  <h2>It started with ₦5,000</h2>
+  <div class="columns">
+    <div>
+      <p>On 25 December 2026, the maker of Pada sent ₦5,000 from one bank account to another. The app said the transfer failed, but the money had left the account. A second try went through.</p>
+      <p>The bank said it was working on it. But how long is fair? When should you follow up? Who do you go to next? Pada was built to answer those three questions.</p>
+      <p class="fine">This is a real case. Private details are left out.</p>
+    </div>
+    <div class="live">
+      <h3>That case today</h3>
+      <p class="verdict" id="real"></p>
+      <p class="fine" id="real-note">Not refunded as of 28 December 2026.</p>
+    </div>
+  </div>
+  <p class="figure"><strong>₦19.12 billion</strong> was refunded to bank customers in 2025 after they took complaints to the Central Bank of Nigeria. That covers every kind of complaint, not only failed transfers. <a href="https://www.vanguardngr.com/2026/07/bank-customers-complaints-rise-11-as-cbn-orders-n19bn-refunds/">Vanguard, quoting the CBN's 2025 report</a></p>
+</section>
+
+<section class="how" id="how">
+  <h2>How it works</h2>
+  <ol>
+    <li><h3>Check that money really left</h3><p>If nothing was taken, there is nothing to chase. Pada says so and stops there.</p></li>
+    <li><h3>Count only the days that count</h3><p>Weekends and public holidays don't use up the bank's time. Pada skips them and shows you which ones.</p></li>
+    <li><h3>Wait, then push once</h3><p>When the bank's time is up, Pada writes a short, polite message with the dates and the rule. You read it, then send it yourself.</p></li>
+    <li><h3>Go higher if you have to</h3><p>If it's still not solved, Pada tells you the day you can take it to the regulator, and writes that message too.</p></li>
+  </ol>
+</section>
+
+<section class="proof" id="proof">
+  <h2>Don't trust Pada. Check it.</h2>
+  <div class="columns">
+    <div>
+      <p>An app that talks about your money should be able to show its working. Every answer comes with the official rule, the page it was read from and every day that was counted.</p>
+      <p>No AI decides when you should act. Fixed rules do, so the same dates always give the same answer. Your browser runs the same rule files that our server does.</p>
+      <p>In one test, six AI agents were told to chase a refund. None got it, and one sent 187 messages. Pada is built to know when not to send. <a href="https://tech.yahoo.com/ai/claude/articles/ai-agents-chasing-465-refund-185520435.html">Read about the test</a></p>
+    </div>
+    <ul class="rules" id="rules"></ul>
+  </div>
+</section>
+
+<section class="agents" id="agents">
+  <h2>For other AI agents</h2>
+  <p>Any agent can ask Pada before it messages a bank. It gets a yes or no, the reason and the rule.</p>
+  <pre><code id="call"></code></pre>
+  <button class="button quiet dark" id="ask" type="button">Ask it now</button>
+  <pre class="reply" id="reply" aria-live="polite" hidden></pre>
+</section>
+
+<section class="questions">
+  <h2>Good to know</h2>
+  <details><summary>Does Pada get my money back?</summary><p>No one can promise that. Pada tells you what to do and when, so your complaint is hard to ignore. Only your bank can return the money.</p></details>
+  <details><summary>Is Pada a bank, or part of the CBN or RBI?</summary><p>No. Pada is independent. It quotes their public rules and links to them. It isn't legal advice.</p></details>
+  <details><summary>What do you keep about me?</summary><p>Nothing from the check above. It runs on your device.</p></details>
+  <details><summary>Can a date change?</summary><p>Yes. In Nigeria, holidays are announced as the year goes on. If a new one could move your date, Pada tells you.</p></details>
+  <details><summary>Which transfers does it cover?</summary><p>Bank transfers inside Nigeria, and UPI or IMPS transfers to another person inside India, where the money left your account and never arrived.</p></details>
+  <details><summary>What does the name mean?</summary><p>Pada is Yoruba for “come back”.</p></details>
+</section>
+
+<footer>
+  <p><strong>Pada</strong> runs on a Fly.io Sprite. Built for Hack-mas 2026.</p>
+  <a class="button" href="#check">Check my transfer</a>
+</footer>
+<script type="module" src="/page.js"></script>
+</body>
+</html>
