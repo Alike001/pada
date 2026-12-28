@@ -37,22 +37,22 @@ function read(source: Source, page: Uint8Array): Pick<Seen, "state" | "mark"> {
   return { state: same ? "same" : "changed", mark };
 }
 
-/** Opens every official page and checks that the words Pada relies on are still there. */
-export function inspect(get: Get): Promise<Seen[]> {
-  return Promise.all(
-    SOURCES.map(async (source) => {
-      const { url, rules } = source;
-      try {
-        return { url, rules, ...read(source, await get(url)) };
-      } catch {
-        return { url, rules, state: "unreachable" as const };
-      }
-    }),
-  );
+/** Opens one official page and checks that the words Pada relies on are still there. */
+export async function inspectOne(source: Source, get: Get): Promise<Seen> {
+  const { url, rules } = source;
+  try {
+    return { url, rules, ...read(source, await get(url)) };
+  } catch {
+    return { url, rules, state: "unreachable" };
+  }
 }
+export const inspect = (get: Get): Promise<Seen[]> => Promise.all(SOURCES.map((source) => inspectOne(source, get)));
 
-export const download: Get = async (url) => {
+/** Connections drop. Try once more before calling a page unreachable. */
+export const twice = (get: Get): Get => (url) => get(url).catch(() => get(url));
+
+export const download = twice(async (url) => {
   const response = await fetch(url, { headers: { "user-agent": "Mozilla/5.0 (compatible; RuleWatch/1.0)" }, signal: AbortSignal.timeout(45_000) });
   if (!response.ok) throw new Error(`status ${response.status}`);
   return new Uint8Array(await response.arrayBuffer());
-};
+});

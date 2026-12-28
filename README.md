@@ -7,7 +7,7 @@ Pada is a personal agent that lives on a [Fly.io Sprite](https://fly.io/sprites/
 | | |
 |---|---|
 | Try it | https://pada-cairh.sprites.app/start |
-| See it at work | https://pada-cairh.sprites.app/live |
+| Watch it check the official rules now, live | https://pada-cairh.sprites.app/live#now |
 | Test its rules | https://pada-cairh.sprites.app/proof |
 
 Built for Fly.io Hack-mas 2026.

@@ -54,7 +54,7 @@ section :focus-visible { outline-color: var(--adire); }
 .name { font: 400 1.9rem/1 Danfo, Shoulders, sans-serif; text-transform: uppercase; text-decoration: none; color: var(--marigold); letter-spacing: .02em; }
 
 /* A harmattan morning over Lagos. At the new year the same sky turns to night. */
-.hero, .top { position: relative; isolation: isolate; overflow: hidden; color: var(--ink); padding: 0 var(--edge); background: linear-gradient(var(--sky) 25%, #ffd970 70%, #ffeab0); }
+.hero, .top { position: relative; isolation: isolate; overflow: hidden; color: var(--ink); padding: 0 var(--edge); background: var(--sky); }
 :is(.hero, .wall)::before { content: ""; position: absolute; z-index: -2; inset: 0; background: linear-gradient(#0e0f2c, #1d2470 65%, #4a3f93); opacity: 0; transition: opacity 1.1s; }
 .hero:has(.new-year)::before, .new-year .wall::before { opacity: 1; }
 .hero .pitch :is(h1, .lead, .fine) { transition: color 1s; }
@@ -63,7 +63,7 @@ section :focus-visible { outline-color: var(--adire); }
 .snowfall { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .cap { fill: #fff; opacity: 0; }
 .snowing .cap { opacity: 1; }
-.top { padding-block: clamp(2.2rem, 5vw, 4.2rem); background: linear-gradient(100deg, var(--sky) 55%, #ffd970); }
+.top { padding-block: clamp(2.2rem, 5vw, 4.2rem); background: var(--sky); }
 .top > * { max-width: 72rem; margin-inline: auto; }
 .top .lead { max-width: 72rem; margin-bottom: 0; }
 h1 { font: 800 clamp(3.4rem, 7.2vw, 6.5rem)/.95 Shoulders, Impact, sans-serif; color: var(--ink); }
@@ -72,9 +72,10 @@ h1 span { display: block; }
 .top .lead { text-wrap: pretty; }
 .actions { display: flex; flex-wrap: wrap; gap: .8rem; margin-bottom: 1rem; }
 .pitch .fine { color: var(--ink); }
-.opening { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: clamp(2rem, 4vw, 4rem); max-width: 78rem; margin: 0 auto; padding-top: clamp(1.6rem, 3vw, 2.6rem); }
+.opening { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: clamp(2rem, 4vw, 4rem); max-width: 78rem; margin: 0 auto; padding-top: clamp(1.8rem, 4vw, 3.4rem); }
 .beside { position: relative; display: grid; justify-items: center; }
-.caption { margin-top: 1.1rem; border-left: .5rem solid var(--ink); background: var(--paper); padding: 1rem 1.3rem; max-width: 36rem; }
+.caption { margin-top: 1.4rem; border-top: 2px solid var(--ink); padding-top: 1rem; max-width: 36rem; transition: color 1s, border-color 1s; }
+.hero:has(.new-year) .caption { color: #fff; border-color: #fff; }
 .caption .verdict { font-size: 1.15rem; max-width: 44ch; }
 .tally { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.2rem; margin-top: .8rem; }
 .tally p { font-size: 1rem; }
@@ -318,15 +319,14 @@ footer p + p { margin-top: .4rem; color: #c5caf3; }
 /* The wall calendar: one page for each day that matters. */
 .days { position: relative; padding: 0; }
 .days > .wall { max-width: none; }
-.wall { position: relative; isolation: isolate; overflow: hidden; padding: 3rem var(--edge) 0; background: linear-gradient(#ffeab0, var(--sky)); }
+.wall { position: relative; isolation: isolate; overflow: hidden; padding: 3rem var(--edge) 0; background: var(--haze); }
 .calendar { list-style: none; padding: 0; margin: 0 auto; max-width: 68rem; display: grid; gap: 2.4rem; }
-.leaf { --inks: var(--adire); position: relative; display: grid; grid-template-columns: 15rem minmax(0, 1fr); background: var(--paper); border: 2px solid var(--ink); border-top: 1.5rem solid var(--ink); scroll-margin-top: 5.5rem; }
-/* The holes where the page hangs, and the snow that settled on the rail. */
-.leaf::before { content: ""; position: absolute; inset: -1.05rem 1rem auto; height: .6rem; background: radial-gradient(circle, #ffd970 .27rem, transparent .3rem) 0 0 / 2rem 100%; }
-.snowing .leaf::after { content: ""; position: absolute; inset: -2.05rem -2px auto; height: .8rem; background: radial-gradient(ellipse 58% 90% at 50% 100%, #fff 98%, transparent) 0 100% / 3.7rem .75rem repeat-x, radial-gradient(ellipse 60% 90% at 50% 100%, #fff 98%, transparent) 1.7rem 100% / 5.3rem .5rem repeat-x; }
+.leaf { --inks: var(--adire); position: relative; display: grid; grid-template-columns: 15rem minmax(0, 1fr); background: var(--paper); border-top: .8rem solid var(--inks); box-shadow: 0 1px 0 #d9c98f, 0 .5rem 0 -1px #fffaf0, 0 .5rem 0 #d9c98f; scroll-margin-top: 5.5rem; }
+/* Snow settles on the top of the page. */
+.snowing .leaf::after { content: ""; position: absolute; inset: -1.45rem 0 auto; height: .8rem; background: radial-gradient(ellipse 58% 90% at 50% 100%, #fff 98%, transparent) 0 100% / 3.7rem .75rem repeat-x, radial-gradient(ellipse 60% 90% at 50% 100%, #fff 98%, transparent) 1.7rem 100% / 5.3rem .5rem repeat-x; }
 .leaf[data-kind=off] { --inks: var(--red); }
 .leaf[data-kind=act] { --inks: var(--ink); }
-.leaf-date { border-right: 2px dashed #b9bccf; text-align: center; padding: 1.4rem 1rem; color: var(--inks); }
+.leaf-date { border-right: 1px solid #e3e5f0; text-align: center; padding: 1.4rem 1rem; color: var(--inks); }
 .leaf[data-kind=act] .leaf-date { background: var(--marigold); }
 .leaf-month { font-weight: 700; }
 .leaf-number { font: 800 clamp(9rem, 15vw, 12.5rem)/.92 Shoulders, Impact, sans-serif; }
@@ -347,7 +347,7 @@ footer p + p { margin-top: .4rem; color: #c5caf3; }
 .bubbles button { font: inherit; text-align: left; color: var(--ink); background: var(--paper); border: 2px solid #b9bccf; border-radius: .3rem; padding: .5rem .9rem; cursor: pointer; }
 .bubbles button:hover { border-color: var(--ink); }
 .bubbles [aria-pressed=true] { background: var(--marigold); border-color: var(--ink); font-weight: 700; }
-.tell .means { min-height: 4.8em; border-left: .4rem solid var(--ink); padding-left: 1rem; font-size: 1.1rem; }
+.tell .means { min-height: 4.8em; font-size: 1.15rem; font-weight: 700; }
 .week { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); border: 2px solid var(--ink); }
 .week span { text-align: center; padding: .9rem 0 .6rem; font: 800 clamp(1.6rem, 3.4vw, 2.9rem)/1 Shoulders, Impact, sans-serif; border-left: 1px solid #b9bccf; }
 .week span:first-child { border: 0; }
@@ -355,7 +355,7 @@ footer p + p { margin-top: .4rem; color: #c5caf3; }
 .week .shut { color: var(--red); }
 .week .count { background: var(--adire); color: #fff; }
 .week .count small { color: #fff; }
-.slip-letter { white-space: pre-wrap; overflow: auto; max-height: 31rem; background: #fffbe9; border: 2px dashed #b9bccf; padding: .9rem 1.1rem; font-size: .93rem; line-height: 1.38; }
+.slip-letter { white-space: pre-wrap; overflow: auto; max-height: 31rem; background: #f4f5fb; padding: .9rem 1.1rem; font-size: .93rem; line-height: 1.38; }
 .leaf-body:has(.slip-letter) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); align-items: center; }
 
 .slip-letter p + p { margin-top: 1rem; }
@@ -429,8 +429,27 @@ footer p + p { margin-top: .4rem; color: #c5caf3; }
 .sheets canvas:last-child { right: 1%; bottom: 0; width: 82%; aspect-ratio: 1 / .5; object-fit: cover; object-position: top; transform: rotate(2deg); }
 .papers .actions { margin: 1.4rem 0 0; }
 
+/* One real check, step by step. */
+.now { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 2rem clamp(2rem, 6vw, 5rem); max-width: calc(72rem + 2 * var(--edge)); margin: 0 auto; scroll-margin-top: 4rem; }
+.now > * { margin: 0; }
+.now h2 { font: 800 clamp(2.4rem, 4.4vw, 3.6rem)/1 Shoulders, Impact, sans-serif; letter-spacing: 0; }
+.now p { margin-top: .9rem; }
+.now ol { list-style: none; padding: 1.4rem 1.6rem; background: var(--paper); min-height: 23rem; align-content: start; display: grid; gap: .9rem; }
+.now li { padding-left: 1.7rem; position: relative; animation: arrive .3s ease-out; }
+.now li::before { content: ""; position: absolute; left: 0; top: .42rem; width: .8rem; height: .8rem; border-radius: 50%; background: var(--adire); }
+.now li:is(.same, .error) { color: var(--ink); font-weight: 400; }
+.now li.empty { padding: 0; color: var(--soft); }
+.now li.empty::before { display: none; }
+.now li.same::before { background: #0f7a4b; }
+.now li:is(.changed, .unreachable, .error)::before { background: var(--red); }
+.now li.decided::before { background: var(--marigold); box-shadow: 0 0 0 2px var(--ink); }
+.now li strong, .now li span { display: block; }
+.now li.decided strong { font: 800 2rem/1.1 Shoulders, Impact, sans-serif; }
+@keyframes arrive { from { opacity: 0; transform: translateY(.4rem); } }
+@media (max-width: 56rem) { .now { grid-template-columns: minmax(0, 1fr); } }
+
 /* The danfo that carries Pada: one helper in each window. */
-.crew { overflow: hidden; padding-bottom: 0; background: linear-gradient(transparent calc(100% - 2.6rem), #2a2a3c calc(100% - 2.6rem)), linear-gradient(var(--haze), #ffd970); }
+.crew { overflow: hidden; padding-bottom: 0; background: linear-gradient(transparent calc(100% - 2.6rem), #2a2a3c calc(100% - 2.6rem)), var(--haze); }
 .crew .tell p { margin-top: .9rem; }
 .bus { position: relative; margin-top: 2.4rem; margin-bottom: 1.3rem; padding: 1.5rem 1.5rem 6.6rem; border-radius: 1.6rem 4.5rem .8rem .8rem; background: linear-gradient(var(--ink), var(--ink)) 0 calc(100% - 3.9rem) / 100% .9rem no-repeat, linear-gradient(var(--ink), var(--ink)) 0 calc(100% - 2.7rem) / 100% .45rem no-repeat, var(--marigold); }
 .bus::before, .bus::after { content: ""; position: absolute; bottom: -1.5rem; width: 5.6rem; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #c9cad8 0 26%, var(--ink) 27%); }
@@ -562,7 +581,7 @@ footer p + p { margin-top: .4rem; color: #c5caf3; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .sheet.torn { display: none; }
-  .scene *, .phone *, .pulse i, .heard li, .faces img, .danfo, .hero::before, .wall::before { transition: none !important; animation: none !important; }
+  .scene *, .phone *, .now li, .pulse i, .heard li, .faces img, .danfo, .hero::before, .wall::before { transition: none !important; animation: none !important; }
 }
 
 /* Proof pictures on a case */

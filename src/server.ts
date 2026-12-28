@@ -11,6 +11,8 @@ import { keepProof, PROOFS, readProof, type Proof, type Vault } from "./proof.ts
 import { explainReply } from "./reply.ts";
 import { WAYS, type Milestone, type Note, type Store, type Watched } from "./store.ts";
 import type { Hear } from "./voice.ts";
+import { waker } from "./wake.ts";
+import { download, type Get } from "./rulewatch.ts";
 import { invite, Refused, type Send } from "./watch.ts";
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url));
@@ -42,7 +44,7 @@ const HEADERS = {
 };
 
 /** Without an `address`, Pada has no mailbox and offers no email. */
-type App = { now: () => Date; store: Store; send: Send; site: string; address?: string; inbox?: Inbox; vault?: Vault; hear?: Hear; keepers?: Keepers };
+type App = { now: () => Date; store: Store; send: Send; site: string; address?: string; inbox?: Inbox; vault?: Vault; hear?: Hear; keepers?: Keepers; open?: Get };
 const MAIL_EVERY_MS = 10_000;
 const MILESTONES: Milestone[] = ["complained", "pushed", "escalated", "refunded"];
 const MAX_BODY = 10_000;
@@ -111,8 +113,9 @@ const onlyText = (body: Record<string, unknown>): Input =>
 
 const hideEmail = (email: string) => `${email[0]}••${email.slice(email.indexOf("@"))}`;
 
-export function app({ now, store, send, site: home, address, inbox, vault, hear, keepers }: App) {
+export function app({ now, store, send, site: home, address, inbox, vault, hear, keepers, open = download }: App) {
   const site = loadSite();
+  const wake = waker(open, now);
   let readAt = 0;
   let reading: Promise<void> | undefined;
   /** Looks for forwarded replies, at most once every few seconds however many pages ask. */
@@ -310,6 +313,12 @@ export function app({ now, store, send, site: home, address, inbox, vault, hear,
       if (req.method === "GET" && (path === "/keeper/in" || path === "/keeper/back")) await enter(path, query, req, res);
       else if (req.method === "GET" || req.method === "HEAD") look(path, query, req, res);
       else if (req.method === "POST" && path === "/api/case/proof/add") await addPicture(query, req, res);
+      else if (req.method === "POST" && path === "/api/wake") {
+        await readJson(req);
+        res.writeHead(200, { ...HEADERS, "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store", "x-accel-buffering": "no" });
+        await wake((line) => void res.write(line + "\n"));
+        res.end();
+      }
       else if (req.method === "POST" && path === "/api/case/hear") await listen(req, res);
       else if (req.method === "POST" && path.startsWith("/api/keeper/")) await keep(path, req, res);
       else if (req.method === "POST") await change(path, req, res);
