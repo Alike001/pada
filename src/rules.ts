@@ -20,11 +20,11 @@ export const RULES = {
     url: "https://www.rbi.org.in/scripts/NotificationUser.aspx?Id=13807&Mode=0",
     checkedOn: "2026-12-28",
   },
-  "in-1-month": {
-    says: "If it's still unresolved after one month, you can go to the RBI Ombudsman.",
-    source: "RBI Digital Payments – Customer Protection Directions (2026), 5.4(c)",
-    url: "https://www.rbi.org.in/scripts/NotificationUser.aspx?Id=13807&Mode=0",
-    checkedOn: "2026-12-28",
+  "in-30-days": {
+    says: "Complain to your bank first. If it isn't solved in 30 days, you can go to the RBI Ombudsman, within 90 days after that.",
+    source: "RBI, Integrated Ombudsman Scheme (2026), questions 9 and 17",
+    url: "https://www.rbi.org.in/scripts/FS_FAQs.aspx?Id=153",
+    checkedOn: "2026-12-29",
   },
 } as const;
 

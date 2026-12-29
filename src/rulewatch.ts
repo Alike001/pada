@@ -12,10 +12,18 @@ export const SOURCES: Source[] = [
   { url: RULES["ng-2-weeks"].url, rules: ["ng-2-weeks"], sentences: ["resolve the complaint within 2 weeks"] },
   {
     url: RULES["in-next-day"].url,
-    rules: ["in-next-day", "in-1-month"],
+    rules: ["in-next-day"],
     sentences: [
       "auto reversal (R) by the Beneficiary bank latest on T + 1 day. ₹100/- per day if delay is beyond T + 1 day",
-      "If the grievance remains unresolved up to one month, the customer may approach the Reserve Bank",
+    ],
+  },
+  {
+    url: RULES["in-30-days"].url,
+    rules: ["in-30-days"],
+    sentences: [
+      "if the complainant has not received any reply within 30 days",
+      "The complaint must be made to the RBI Ombudsman within 90 days",
+      "crpc@rbi.org.in",
     ],
   },
 ];

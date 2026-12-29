@@ -25,6 +25,7 @@ function show(i, focus = true) {
   $("back").hidden = i === 0;
   $("error").hidden = true;
   fillDays(steps[i]);
+  $("to-person").hidden = form.elements.country.value !== "IN";
   if (focus) (steps[i].querySelector("input:checked") ?? steps[i].querySelector("input, button")).focus();
 }
 

@@ -17,6 +17,8 @@ export type Decision = {
   rule?: RuleId;
   /** False when a holiday could still be announced and move the date. */
   certain: boolean;
+  /** The last day the regulator takes the complaint. India only. */
+  before?: Day;
   /** Rupees due so far for the delay. India only. */
   owedPerDelay?: number;
 };
@@ -54,10 +56,12 @@ function india(c: Case, today: Day): Decision {
       ? { action: "complain", rule: "in-next-day", certain: true, owedPerDelay }
       : { ...wait(addDays(limit, 1), "in-next-day", true), owedPerDelay };
   }
-  const escalateOn = addMonth(c.complainedOn);
+  // The directions say one month and the Ombudsman says 30 full days. The later one satisfies both.
+  const [month, thirty] = [addMonth(c.complainedOn), addDays(c.complainedOn, 31)];
+  const escalateOn = month > thirty ? month : thirty;
   return today >= escalateOn
-    ? { action: "escalate", rule: "in-1-month", certain: true, owedPerDelay }
-    : { ...wait(escalateOn, "in-1-month", true), owedPerDelay };
+    ? { action: "escalate", rule: "in-30-days", certain: true, owedPerDelay, before: addDays(c.complainedOn, 30 + 90) }
+    : { ...wait(escalateOn, "in-30-days", true), owedPerDelay };
 }
 
 const wait = (until: Day, rule: RuleId, certain: boolean): Decision => ({ action: "wait", until, rule, certain });

@@ -66,7 +66,7 @@ function sheet() {
   return { canvas, pen, write, gap: (n) => { y += n; }, at: () => y };
 }
 
-const HEARD = { working: "The bank replied that it was still working on it", promised: "The bank replied with a promise to return it", "says-back": "The bank replied that the money was returned", other: "The bank replied" };
+const HEARD = { working: "The bank replied that it was still working on it", promised: "The bank replied with a promise to return it", arrived: "The bank replied that the money reached the other account", "says-back": "The bank replied that the money was returned", other: "The bank replied" };
 function timeline(c) {
   return [
     [c.sentOn, "The transfer failed, but the money left my account"],

@@ -26,6 +26,19 @@ test("the CBN letter has a place for everything the CBN asks for", () => {
   assert.match(body, /₦5,000/);
   assert.match(body, /attached/);
 });
+test("the India letter goes to the RBI Ombudsman, never to the bank, with everything the RBI asks for", () => {
+  // https://www.rbi.org.in/scripts/FS_FAQs.aspx?Id=153, questions 9 and 18
+  const c = { country: "IN", sentOn: "2026-12-28", complainedOn: "2026-12-30", amount: 125000 } as const;
+  const m = draft(c, decide(c, "2027-01-30"))!;
+  assert.equal(m.to, "crpc@rbi.org.in");
+  assert.equal(m.online, "https://cms.rbi.org.in");
+  for (const part of ["bank name and branch", "complaint number", "transaction reference", "name", "postal address", "mobile number"]) assert.match(m.body, new RegExp(`\\[[^\\]]*${part}`), part);
+  assert.match(m.body, /₹1,25,000/);
+  assert.match(m.body, /₹100 for each day/);
+});
+test("nobody is made to say they attached a reply they never got", () => {
+  assert.match(draft(told, decide(told, "2027-01-08"))!.body, /any reply from the bank/);
+});
 test("never says the bank broke the law or that the payment was fraud", () => {
   for (const day of ["2027-01-04", "2027-01-08"]) assert.doesNotMatch(draft(told, decide(told, day))!.body, /illegal|law|fraud|stole/i);
 });

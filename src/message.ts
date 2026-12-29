@@ -2,7 +2,7 @@ import type { Case, Decision } from "./decide.ts";
 import { longDate } from "./explain.ts";
 
 /** An empty `to` means the bank's own support address, which the person fills in. */
-export type Message = { to: string; subject: string; body: string };
+export type Message = { to: string; subject: string; body: string; /** The regulator's own form, when there is one. */ online?: string };
 
 /** Writes the message for today, or nothing when today is a day to wait. */
 export function draft(c: Case & { amount?: number }, d: Decision): Message | null {
@@ -46,16 +46,21 @@ export function draft(c: Case & { amount?: number }, d: Decision): Message | nul
             `Unresolved complaint: ${what}`,
             `${happened} I first complained to my bank on ${reported}. Two weeks have passed and it is not resolved.`,
             `My bank: [bank name]\nAccount number: [your account number. Add it in your email, not on Pada]\n${reference}\nComplaint number: [your complaint number, if the bank gave you one]`,
-            "I have attached my first complaint and the bank's reply. Please help me get this resolved.",
+            "I have attached my first complaint and any reply from the bank. Please help me get this resolved.",
             "My details: [your name, address, phone number and email]",
           )
-        : write(
-            "",
-            `Unresolved complaint: ${what}`,
-            `${happened} I first complained to my bank on ${reported}. One month has passed and it is not resolved.`,
-            `My bank: [bank name]\n${reference}`,
-            "Please help me get this resolved.",
-          );
+        : {
+            ...write(
+              "crpc@rbi.org.in",
+              `Complaint to the RBI Ombudsman: ${what}`,
+              `${happened} I first complained to my bank on ${reported}. More than 30 days have passed and it is not resolved.`,
+              `My bank: [bank name and branch]\n${reference}\nComplaint number: [your complaint number from the bank]`,
+              "The RBI's Digital Payments – Customer Protection Directions, 2026 (Table 1) set reversal by the day after the transfer, with ₹100 for each day of delay after that. I ask for the money to be returned, with any compensation due.",
+              "I have attached my first complaint and any reply from the bank.",
+              "My details: [your name, full postal address, mobile number and email]",
+            ),
+            online: "https://cms.rbi.org.in",
+          };
     default:
       return null;
   }

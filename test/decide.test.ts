@@ -56,6 +56,15 @@ test("India: goes to the Ombudsman one month after the complaint", () => {
   assert.equal(decide(c, "2027-01-29").action, "wait");
   assert.equal(decide(c, "2027-01-30").action, "escalate");
 });
+test("India: February never sends anyone to the Ombudsman before 30 full days", () => {
+  const c = { country: "IN", sentOn: "2027-01-28", complainedOn: "2027-01-30" } as const;
+  assert.equal(decide(c, "2027-03-01").action, "wait");
+  assert.equal(decide(c, "2027-03-02").action, "escalate");
+});
+test("India: knows the last day the Ombudsman takes the complaint", () => {
+  const d = decide({ ...india, complainedOn: "2026-12-30" }, "2027-01-30");
+  assert.equal(d.before, "2027-04-29"); // 30 days, then 90
+});
 test("stops when the money is back", () => {
   assert.equal(decide({ ...told, refundedOn: "2026-12-30" }, "2027-01-08").action, "done");
 });

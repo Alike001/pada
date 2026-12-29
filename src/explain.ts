@@ -36,7 +36,7 @@ function step(c: Case, day: Day, today: Day): Step {
   if (day === c.sentOn) return { day, kind: "event", note: "Transfer failed" };
   if (c.country === "IN") {
     const late = day > addDays(c.sentOn, 1);
-    return { day, kind: late ? "late" : "bank", note: late ? "₹100 added" : "Bank's day to reverse it" };
+    return { day, kind: late ? "late" : "bank", note: late ? (day > today ? "₹100 more if it isn't back" : "₹100 more owed") : "Bank's day to reverse it" };
   }
   const off = dayOff(c, day);
   if (off) return { day, kind: "off", note: off };
@@ -86,7 +86,9 @@ export function answer(c: Case, today: Day): { title: string; because: string } 
     case "escalate":
       return c.country === "NG"
         ? { title: "Go higher", because: "Two weeks have passed since you complained. You can now take it to the Central Bank of Nigeria." }
-        : { title: "Go higher", because: "One month has passed since you complained. You can now go to the RBI Ombudsman." };
+        : { title: "Go higher", because: today <= d.before!
+            ? `One month has passed since you complained. You can now go to the RBI Ombudsman, until ${shortDate(d.before!)}.`
+            : `The Ombudsman takes complaints until ${longDate(d.before!)}, or 90 days after your bank's last message. It may be too late. Call the RBI free on 14448 and ask first.` };
     case "wait":
       return { title: "Wait", because: whyWait(c, today, d, late) };
   }

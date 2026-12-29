@@ -12,7 +12,7 @@ export const el = (tag, props = {}, ...children) => {
 };
 
 /** The message, with buttons to copy it or open it in email. */
-function letter({ to, subject, body }) {
+function letter({ to, subject, body, online }) {
   const copy = el("button", { className: "button quiet dark", type: "button", textContent: "Copy message" });
   copy.addEventListener("click", async () => {
     await navigator.clipboard.writeText(`${subject}\n\n${body}`);
@@ -23,6 +23,7 @@ function letter({ to, subject, body }) {
     el("p", { className: "letter", textContent: `${subject}\n\n${body}` }),
     el("p", { className: "actions" },
       el("a", { className: "button", textContent: "Open in email", href: `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}` }), copy),
+    ...(online ? [el("p", { className: "hint" }, "You can also use the form on ", el("a", { href: online, textContent: online.replace("https://", "") }), ".")] : []),
   ];
 }
 
@@ -60,7 +61,7 @@ function listenButton(r, facts = {}) {
   return button;
 }
 
-const SHORT = [[/^You complained/, "Told bank"], [/^Public holiday/, "Holiday"], [/^Weekend/, "Closed"], [/^Bank's day (\d)/, "Day $1"], [/^Transfer failed/, "Failed"], [/^You can follow up/, "Follow up"], [/^You could follow up/, "Follow up"], [/^Go to the (\w+)/, "$1"], [/^Complain now/, "Tell bank"], [/^₹100 added/, "+₹100"], [/^Waiting/, ""], [/^Bank's day to reverse it/, "Bank's day"], [/^Bank not told yet/, ""]];
+const SHORT = [[/^You complained/, "Told bank"], [/^Public holiday/, "Holiday"], [/^Weekend/, "Closed"], [/^Bank's day (\d)/, "Day $1"], [/^Transfer failed/, "Failed"], [/^You can follow up/, "Follow up"], [/^You could follow up/, "Follow up"], [/^Go to the (\w+)/, "$1"], [/^Complain now/, "Tell bank"], [/^₹100 more owed/, "+₹100"], [/^₹100 more if/, ""], [/^Waiting/, ""], [/^Bank's day to reverse it/, "Bank's day"], [/^Bank not told yet/, ""]];
 const brief = (note) => { for (const [from, to] of SHORT) if (from.test(note)) return note.replace(new RegExp(from.source + ".*"), to); return note; };
 
 /** A month calendar of the case. Tap a day to see what it was, and the bus goes there. */

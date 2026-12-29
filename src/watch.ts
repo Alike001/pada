@@ -86,7 +86,7 @@ function notice(c: Watched, today: string): Mail | null {
     "Hello,",
     because,
     rule ? `The rule: ${rule.says}\n${rule.source}\n${rule.url}` : "",
-    `Here is a message you can send${message.to ? ` to ${message.to}` : " to your bank's support address"}. Send it from your own email, so they know it is you.`,
+    `Here is a message you can send${message.to ? ` to ${message.to}` : " to your bank's support address"}. Send it from your own email, so they know it is you.${message.online ? ` You can also fill in the form at ${message.online}` : ""}`,
     `----------\nSubject: ${message.subject}\n\n${message.body}\n----------`,
     "After you send it, open Pada, tap “My case” and then “I sent it”. On a new phone, use the link in your first email from Pada. If the money is already back, tap “The money is back” and Pada will stop.",
     FOOTER,

@@ -47,9 +47,19 @@ test("India: says what the delay is worth so far", () => {
   assert.equal(answer(c, "2027-01-02").because, "The bank had until Tuesday 29 December. The rule adds ₹100 for each day after that: ₹400 so far.");
 });
 
+test("India: a day still to come is never shown as money already owed", () => {
+  const days = countedDays({ country: "IN", sentOn: "2026-12-26", complainedOn: "2026-12-28" }, "2026-12-29");
+  assert.equal(days.find((s) => s.day === "2026-12-29")!.note, "₹100 more owed");
+  assert.equal(days.find((s) => s.day === "2026-12-30")!.note, "₹100 more if it isn't back");
+});
+test("India: the Ombudsman step says how long it stays open, and is honest once it has closed", () => {
+  const c = { country: "IN", sentOn: "2026-12-28", complainedOn: "2026-12-30" } as const;
+  assert.match(answer(c, "2027-01-30").because, /until Thursday 29 April/);
+  assert.match(answer(c, "2027-05-10").because, /may be too late.*14448/);
+});
 test("only today says what to do; earlier days say what they were", () => {
   const india = countedDays({ country: "IN", sentOn: "2026-12-25" }, "2026-12-28").map((s) => s.note);
-  assert.deepEqual(india, ["Transfer failed", "Bank's day to reverse it", "₹100 added", "Complain now"]);
+  assert.deepEqual(india, ["Transfer failed", "Bank's day to reverse it", "₹100 more owed", "Complain now"]);
   const nigeria = countedDays({ country: "NG", sentOn: "2026-12-22" }, "2026-12-24").map((s) => s.note);
   assert.deepEqual(nigeria, ["Transfer failed", "Bank not told yet", "Complain now"]);
   const late = countedDays({ country: "NG", sentOn: "2026-12-14", complainedOn: "2026-12-14" }, "2026-12-22").map((s) => s.note);
