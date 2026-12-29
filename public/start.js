@@ -18,6 +18,9 @@ const FRIENDLY = [
   [/more than a year/, "That was more than a year ago. Pada only covers the last 12 months."],
 ];
 
+/** Who was paid only matters in India. */
+const skips = (i) => steps[i].dataset.step === "paid" && form.elements.country.value !== "IN";
+
 /** One question at a time. Yes-or-no questions move on as soon as they are answered. */
 function show(i, focus = true) {
   at = i;
@@ -25,7 +28,9 @@ function show(i, focus = true) {
   $("back").hidden = i === 0;
   $("error").hidden = true;
   fillDays(steps[i]);
-  $("to-person").hidden = form.elements.country.value !== "IN";
+  const shop = readForm().paid === "shop";
+  $("to-shop").hidden = !shop;
+  $("when").textContent = shop ? "When did you pay?" : "When did you make the transfer?";
   if (focus) (steps[i].querySelector("input:checked") ?? steps[i].querySelector("input, button")).focus();
 }
 
@@ -59,6 +64,7 @@ function fillDays(step) {
 
 function readForm() {
   const data = Object.fromEntries(new FormData(form));
+  if (data.country !== "IN") delete data.paid; // only India has a second limit
   data.amount = (data.amount ?? "").replace(/[₦₹,\s]/g, "");
   return data;
 }
@@ -78,7 +84,7 @@ function next() {
   } catch (error) {
     return fail(error.message);
   }
-  show(at + 1);
+  show(at + (skips(at + 1) ? 2 : 1));
 }
 
 function finish(input) {
@@ -90,7 +96,7 @@ function finish(input) {
   }
   document.querySelector(".flow").hidden = true;
   $("answer").hidden = false;
-  const facts = { country: input.country, sentOn: input.sent, complainedOn: input.complained || undefined, amount: input.amount ? Number(input.amount) : undefined };
+  const facts = { country: input.country, sentOn: input.sent, shop: input.paid === "shop", complainedOn: input.complained || undefined, amount: input.amount ? Number(input.amount) : undefined };
   $("scene").hidden = !result.days.length;
   if (result.days.length) drawBridge($("scene"), result.days, result.today, input.country);
   renderResult($("result"), result, result.action === "none" ? undefined : facts, $("scene"));
@@ -118,7 +124,7 @@ form.addEventListener("submit", (event) => {
   event.preventDefault();
   finish(readForm());
 });
-$("back").addEventListener("click", () => show(at - 1));
+$("back").addEventListener("click", () => show(at - (skips(at - 1) ? 2 : 1)));
 $("again").addEventListener("click", () => {
   form.reset();
   $("answer").hidden = true;

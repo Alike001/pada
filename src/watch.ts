@@ -45,6 +45,7 @@ export async function invite(store: Store, send: Send, input: Input, now: Date, 
     {
       country: input.country as Watched["country"],
       sentOn: input.sent!,
+      shop: input.paid === "shop" || undefined,
       complainedOn: input.complained || undefined,
       amount: input.amount ? Number(input.amount) : undefined,
       email,

@@ -69,7 +69,7 @@ function sheet() {
 const HEARD = { working: "The bank replied that it was still working on it", promised: "The bank replied with a promise to return it", arrived: "The bank replied that the money reached the other account", "says-back": "The bank replied that the money was returned", other: "The bank replied" };
 function timeline(c) {
   return [
-    [c.sentOn, "The transfer failed, but the money left my account"],
+    [c.sentOn, c.shop ? "I paid a shop by UPI. The shop did not get it, but the money left my account" : "The transfer failed, but the money left my account"],
     [c.complainedOn, "I told my bank"],
     ...c.heard.map((h) => [HEARD[h.what] && h.day, HEARD[h.what]]),
     [c.pushedOn, "I followed up with my bank"],
@@ -80,7 +80,8 @@ function timeline(c) {
 export function cover(c, attached) {
   const { canvas, pen, write, gap, at } = sheet();
   const amount = c.amount ? `${c.country === "NG" ? "₦" : "₹"}${c.amount.toLocaleString(c.country === "NG" ? "en-NG" : "en-IN")}` : "";
-  write(amount ? `Failed transfer of ${amount}` : "Failed transfer", { size: 96, bold: true, face: "Shoulders", colour: "#232c86", after: 10 });
+  const what = c.shop ? "Failed UPI payment" : "Failed transfer";
+  write(amount ? `${what} of ${amount}` : what, { size: 96, bold: true, face: "Shoulders", colour: "#232c86", after: 10 });
   write(`Record made on ${longDate(c.today)}`, { colour: "#535a86", after: 60 });
   write("What happened", { size: 50, bold: true, after: 14 });
   for (const [day, what] of timeline(c)) {
@@ -89,7 +90,7 @@ export function cover(c, attached) {
   }
   gap(40);
   write("The rules", { size: 50, bold: true, after: 14 });
-  for (const rule of Object.entries(RULES).filter(([id]) => id.startsWith(c.country.toLowerCase())).map(([, r]) => r)) {
+  for (const rule of Object.entries(RULES).filter(([id]) => id.startsWith(c.country.toLowerCase()) && id !== (c.shop ? "in-next-day" : "in-5-days")).map(([, r]) => r)) {
     write(rule.says, { after: -4 });
     write(rule.source, { size: 32, colour: "#535a86", after: 26 });
   }

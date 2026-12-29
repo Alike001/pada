@@ -2,31 +2,57 @@
 
 **Transfer failed. Money gone. The bank says wait.** Pada tells you how long to wait, when to follow up, and shows you the official rule behind it.
 
-Pada is a personal agent that lives on a [Fly.io Sprite](https://fly.io/sprites/). It wakes every morning, looks at each case, and writes to you only on the day there is something to do. *Pada* is Yoruba for "come back".
+![Pada's home page: a pretend bank app beside the words Transfer failed, Money gone, The bank says wait](docs/home.png)
 
 | | |
 |---|---|
-| Try it | https://pada-cairh.sprites.app/start |
-| Watch it check the official rules now, live | https://pada-cairh.sprites.app/live#now |
-| Test its rules | https://pada-cairh.sprites.app/proof |
+| Check a transfer, no sign-in | https://pada-cairh.sprites.app/start |
+| Watch it read the official rules now, live | https://pada-cairh.sprites.app/live#now |
+| Test its answers against ours | https://pada-cairh.sprites.app/proof |
+| Judging? One minute is enough | [JUDGES.md](JUDGES.md) |
 
-Built for Fly.io Hack-mas 2026.
+Pada is a personal agent that lives on a [Fly.io Sprite](https://fly.io/sprites/). It wakes every morning, looks at each case, and writes to you only on the day there is something to do. *Pada* is Yoruba for “come back”. Built for Fly.io Hack-mas 2026.
 
 ## The problem
 
-A bank app says a transfer failed, but the money has left the account. The bank says it is working on it. Ask too early and you are told to wait. Ask too late and weeks are gone. Few people know the official limits, or that weekends and public holidays don't count towards them in Nigeria.
+On Christmas Eve 2026, Pada's maker sent ₦5,000. The app said “failed”, but the money left the account. The bank said it was working on it. Then came a public holiday, a weekend and another public holiday.
 
-## What Pada does
+So when is it fair to follow up? Almost nobody knows:
+
+- **The limit exists, but it is hidden.** The Central Bank of Nigeria (CBN) says these disputes should be resolved within 3 working days. That line is in section 10.1.2 of a PDF from 2018.
+- **Counting is harder than it looks.** Weekends and public holidays don't count. For that ₦5,000, 3 days became 7.
+- **Both mistakes cost you.** Ask too early and you are told to wait. Ask too late and weeks are gone.
+
+It is not a small thing. The CBN received 23,129 complaints in 2025 and had ₦19.12 billion returned to customers ([Vanguard, quoting the CBN's 2025 report](https://www.vanguardngr.com/2026/07/bank-customers-complaints-rise-11-as-cbn-orders-n19bn-refunds/)). Those are complaints of every kind, not only failed transfers.
+
+## The solution
+
+An agent that knows when **not** to send.
+
+Chasing harder doesn't help. In [one published test](https://tech.yahoo.com/ai/claude/articles/ai-agents-chasing-465-refund-185520435.html), six AI agents chased a refund. None got it, and one sent 187 messages. Pada sends you one message, on the right day, with the rule in it.
 
 1. **Check.** It asks whether money really left. If not, there is nothing to chase.
-2. **Wait.** It counts only the days that count, and shows every one.
-3. **Follow up.** On the right morning it emails you one short message with your dates and the rule. You read it and send it yourself.
-4. **Read the reply.** Forward what the bank says, or paste it. Pada tells you whether it changes anything. "It will be reversed" is a promise, not a refund.
-5. **Go higher.** If it is still not solved, it tells you the day you can go to the regulator.
+2. **Wait.** It counts only the days that count, and shows every one on a calendar.
+3. **Follow up.** On the right morning it emails you a short message with your dates and the rule. You read it and send it yourself.
+4. **Read the reply.** Forward or paste what the bank says. “It will be reversed” is a promise, not a refund. “The beneficiary was credited” is the other account, not yours.
+5. **Go higher.** If it is still not solved, it gives you the day, the address and the message for the regulator.
 
-It covers bank transfers in Nigeria, and UPI and IMPS transfers to another person in India.
+| | Nigeria | India, to a person | India, to a shop |
+|---|---|---|---|
+| Covers | Bank transfers | UPI and IMPS | UPI |
+| The bank has | 3 working days after you complain | Until the day after | 5 days |
+| After that | Follow up, once | Complain. The rule adds ₹100 a day | Complain. The rule adds ₹100 a day |
+| Then | The CBN, after 2 weeks | The RBI Ombudsman, after 30 days | The RBI Ombudsman, after 30 days |
 
-On the home page you can feel the problem first: press Send on the pretend phone, watch the money go, and see which morning Pada writes to you.
+## Everything it does
+
+- **A private case** that opens from your own browser, with no account. A link in your email opens it anywhere else.
+- **A call record.** Type or say what the bank told you on the phone. It is locked before it leaves your device.
+- **Proof pictures**, locked on your device and kept in Box.
+- **One file to send.** A PDF with your dates, the rules, your pictures and your call notes, made in your browser.
+- **Answers read aloud**, for anyone who would rather listen.
+- **A calendar entry** for people who don't want to give an email.
+- **A pretend bank app** on the home page, so anyone can feel the problem before using it.
 
 ## Why you can check it
 
@@ -60,7 +86,7 @@ One job sits outside the Sprite: [WorkOS AuthKit](https://workos.com) checks who
 GET https://pada-cairh.sprites.app/api/check?country=NG&debited=yes&sent=2026-12-24&complained=2026-12-24
 ```
 
-The answer has `maySendToday`, `because`, `nextDate` and `rule`.
+Add `paid=shop` for a shop payment in India. The answer has `maySendToday`, `because`, `nextDate` and `rule`.
 
 ## Run it
 
@@ -88,7 +114,7 @@ Open http://localhost:8080. To publish to your own Sprite, connect AgentMail (an
 
 ## Limits
 
-Pada can't promise a refund, and it isn't legal advice. It is not a bank or a regulator. In India it covers UPI and IMPS transfers to a person, not payments to a shop, which have a different limit. Holidays in Nigeria are announced during the year, so Pada says when a date could still move.
+Pada can't promise a refund, and it isn't legal advice. It is not a bank or a regulator. It does not cover card payments, cash machines or fraud. In India there is no official date between complaining and the Ombudsman, so Pada does not invent one. Its computer voice is British, because Deepgram has no Nigerian one yet. Holidays in Nigeria are announced during the year, so Pada says when a date could still move.
 
 ## Credits
 

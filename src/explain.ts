@@ -1,5 +1,5 @@
 import { addDays, addWorkingDays, daysBetween, isWorkingDay, type Day } from "./calendar.ts";
-import { decide, type Case, type Decision } from "./decide.ts";
+import { decide, reverseBy, type Case, type Decision } from "./decide.ts";
 import { NIGERIA } from "./rules.ts";
 
 export type Step = { day: Day; kind: "event" | "off" | "bank" | "late" | "wait" | "act"; note: string };
@@ -33,9 +33,9 @@ function step(c: Case, day: Day, today: Day): Step {
   const canAct = action !== "wait" && action !== "done";
   if (day === c.complainedOn) return { day, kind: "event", note: "You complained" };
   if (canAct && day >= today) return { day, kind: "act", note: actNote(c, action) };
-  if (day === c.sentOn) return { day, kind: "event", note: "Transfer failed" };
+  if (day === c.sentOn) return { day, kind: "event", note: c.shop ? "Payment failed" : "Transfer failed" };
   if (c.country === "IN") {
-    const late = day > addDays(c.sentOn, 1);
+    const late = day > reverseBy(c);
     return { day, kind: late ? "late" : "bank", note: late ? (day > today ? "₹100 more if it isn't back" : "₹100 more owed") : "Bank's day to reverse it" };
   }
   const off = dayOff(c, day);
@@ -74,7 +74,7 @@ export function play(start: Case, from: Day, days: number): Frame[] {
 export function answer(c: Case, today: Day): { title: string; because: string } {
   const d = decide(c, today);
   const late = d.owedPerDelay
-    ? `The bank had until ${shortDate(addDays(c.sentOn, 1))}. The rule adds ₹100 for each day after that: ₹${d.owedPerDelay} so far.`
+    ? `The bank had until ${shortDate(reverseBy(c))}. The rule adds ₹100 for each day after that: ₹${d.owedPerDelay} so far.`
     : "";
   switch (d.action) {
     case "done":
@@ -97,9 +97,10 @@ export function answer(c: Case, today: Day): { title: string; because: string } 
 function whyWait(c: Case, today: Day, d: Decision, late: string): string {
   if (!d.until) return "Your case is with the regulator. Pada will not send anything more to the bank.";
   if (c.country === "IN") {
+    const until = `The bank has until ${shortDate(reverseBy(c))} to reverse it.`;
     return c.complainedOn
-      ? `${late} If it is still not solved, you can go to the RBI Ombudsman on ${shortDate(d.until)}.`.trim()
-      : `The bank has until ${shortDate(addDays(c.sentOn, 1))} to reverse it.`;
+      ? `${late || until} If it is still not solved, you can go to the RBI Ombudsman on ${shortDate(d.until)}.`.trim()
+      : until;
   }
   const off = dayOff(c, today);
   const today_ = off === "Weekend" ? "Banks are closed at the weekend." : off ? "Today is a public holiday." : "";

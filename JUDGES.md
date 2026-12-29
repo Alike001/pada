@@ -1,0 +1,48 @@
+# Pada in one minute
+
+**The problem:** a transfer fails, the money leaves anyway, and the bank says “wait”. Nobody knows until when.
+
+**The answer:** an agent that counts the bank's official days, stays quiet until the right one, then hands you the message.
+
+No sign-in is needed for any of this.
+
+| Time | Do this | You will see |
+|---|---|---|
+| 0:00 | Open [the home page](https://pada-cairh.sprites.app) and press **Try it** | ₦5,000 leaves a pretend bank account and never arrives |
+| 0:15 | Drag the yellow bus along the bridge | Each day the bank has, and the holidays that don't count |
+| 0:25 | Press [**Check now**](https://pada-cairh.sprites.app/live#now) | The real Sprite opens four official pages, checks the rules are still there, and decides about the maker's real ₦5,000 |
+| 0:40 | Read [the diary](https://pada-cairh.sprites.app/live#diary) | What Pada did on its own at 8:00 each morning, and why |
+| 0:50 | Press **Try a made-up case** on [the proof page](https://pada-cairh.sprites.app/proof) | Your browser and our server work out the same answer |
+
+## What Hack-mas asked for
+
+| Asked | Pada |
+|---|---|
+| A personal agent | It keeps one person's case for weeks and acts on the right day, without being asked |
+| Runs on a Sprite | Website, memory and morning alarm are all on one Sprite, which sleeps in between |
+| At least one connector | Three: AgentMail, Box and Deepgram. No key for them is on the Sprite |
+| Built during Hack-mas | The first commit is from 28 December 2026 |
+
+## The partners' work, and where to look
+
+| Partner | Its job in Pada | Code |
+|---|---|---|
+| **Fly.io Sprites** | Sleeps, wakes at 8:00 in Lagos, remembers every case | [`round.ts`](src/round.ts), [`deploy.sh`](deploy.sh) |
+| **AgentMail** (connector) | Sends reminders and reads the bank replies people forward | [`mail.ts`](src/mail.ts), [`mailbox.ts`](src/mailbox.ts) |
+| **Box** (connector) | Keeps proof pictures that were locked on the phone, so Box can't open them | [`box.ts`](src/box.ts), [`proof.ts`](src/proof.ts), [`seal.ts`](src/seal.ts) |
+| **Deepgram** (connector) | Writes down what the bank said on a call, and reads answers aloud | [`voice.ts`](src/voice.ts) |
+| **WorkOS** AuthKit | Lets only a named keeper confirm an official rule that changed. Users never sign in | [`keeper.ts`](src/keeper.ts) |
+
+## Who decides what
+
+- **Fixed rules decide the day.** No AI. The same case always gets the same answer: [`decide.ts`](src/decide.ts).
+- **The person sends the message.** Pada never writes to a bank.
+- **If an official page changes, Pada stops** until a person has read it.
+
+## What is real, and what is not
+
+- **Real:** the ₦5,000 case, the diary, the live check, the emails, the official pages.
+- **Pretend, and labelled:** the bank app on the home page and the made-up call you can lock.
+- **Not proven yet:** that a bank pays faster. The real case can first be followed up on 4 January 2027.
+
+Run the tests with `npm test`. There is nothing to install.

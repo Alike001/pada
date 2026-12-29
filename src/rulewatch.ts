@@ -12,8 +12,9 @@ export const SOURCES: Source[] = [
   { url: RULES["ng-2-weeks"].url, rules: ["ng-2-weeks"], sentences: ["resolve the complaint within 2 weeks"] },
   {
     url: RULES["in-next-day"].url,
-    rules: ["in-next-day"],
+    rules: ["in-next-day", "in-5-days"],
     sentences: [
+      "Account debited but transaction confirmation not received at merchant location (payment to merchant). Auto-reversal within T + 5 days. ₹100/- per day if delay is beyond T + 5 days",
       "auto reversal (R) by the Beneficiary bank latest on T + 1 day. ₹100/- per day if delay is beyond T + 1 day",
     ],
   },

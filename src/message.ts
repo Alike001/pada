@@ -9,8 +9,9 @@ export function draft(c: Case & { amount?: number }, d: Decision): Message | nul
   const sign = c.country === "NG" ? "₦" : "₹";
   const locale = c.country === "NG" ? "en-NG" : "en-IN";
   const money = c.amount ? `${sign}${c.amount.toLocaleString(locale)} ` : "";
-  const what = `${money}failed transfer on ${longDate(c.sentOn)}`;
-  const happened = `On ${longDate(c.sentOn)} I made a ${money}transfer. It failed, but my account was debited and the money has not come back.`;
+  const what = `${money}failed ${c.shop ? "UPI payment to a shop" : "transfer"} on ${longDate(c.sentOn)}`;
+  const happened = `On ${longDate(c.sentOn)} ${c.shop ? `I paid a shop ${money.trim() || "money"} by UPI. The shop did not get it, but my` : `I made a ${money}transfer. It failed, but my`} account was debited and the money has not come back.`;
+  const rbi = `The RBI's Digital Payments – Customer Protection Directions, 2026 (Table 1) set reversal ${c.shop ? "within 5 days of the payment" : "by the day after the transfer"}, with ₹100 for each day of delay after that.`;
   const reference = "Transaction reference: [add your transaction reference]";
   const reported = c.complainedOn ? longDate(c.complainedOn) : "";
   const write = (to: string, subject: string, ...parts: string[]): Message => ({
@@ -27,7 +28,7 @@ export function draft(c: Case & { amount?: number }, d: Decision): Message | nul
         happened,
         reference,
         c.country === "IN"
-          ? "The RBI's Digital Payments – Customer Protection Directions, 2026 (Table 1) set reversal by the day after the transfer, with ₹100 for each day of delay after that. Please reverse the money, add any compensation due, and send me a complaint number."
+          ? `${rbi} Please reverse the money, add any compensation due, and send me a complaint number.`
           : "Please reverse the money, and send me a complaint number and the date it will be completed.",
       );
     case "push":
@@ -55,7 +56,7 @@ export function draft(c: Case & { amount?: number }, d: Decision): Message | nul
               `Complaint to the RBI Ombudsman: ${what}`,
               `${happened} I first complained to my bank on ${reported}. More than 30 days have passed and it is not resolved.`,
               `My bank: [bank name and branch]\n${reference}\nComplaint number: [your complaint number from the bank]`,
-              "The RBI's Digital Payments – Customer Protection Directions, 2026 (Table 1) set reversal by the day after the transfer, with ₹100 for each day of delay after that. I ask for the money to be returned, with any compensation due.",
+              `${rbi} I ask for the money to be returned, with any compensation due.`,
               "I have attached my first complaint and any reply from the bank.",
               "My details: [your name, full postal address, mobile number and email]",
             ),

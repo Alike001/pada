@@ -249,7 +249,7 @@ export function app({ now, store, send, site: home, address, inbox, vault, hear,
       const did = (name: "pushed" | "escalated") => (input[name] ? date(name, input[name], today) : undefined);
       const [pushedOn, escalatedOn] = [did("pushed"), did("escalated")];
       text = aloud(first.action === "none" || !(pushedOn || escalatedOn) ? first
-        : view({ country: input.country as Watched["country"], sentOn: input.sent!, complainedOn: input.complained || undefined, pushedOn, escalatedOn }, today));
+        : view({ country: input.country as Watched["country"], sentOn: input.sent!, shop: input.paid === "shop", complainedOn: input.complained || undefined, pushedOn, escalatedOn }, today));
     } catch (error) {
       throw new HttpError(400, (error as Error).message);
     }
@@ -332,7 +332,7 @@ export function app({ now, store, send, site: home, address, inbox, vault, hear,
       } catch (error) {
         const { message, name } = error as Error;
         // Reasons about the person's own answers are safe to show. Mail trouble is not theirs to fix.
-        if (error instanceof Refused || /^(country|debited|sent|complained|amount) |is not a real date$|^The complaint/.test(message)) throw new HttpError(400, message);
+        if (error instanceof Refused || /^(country|debited|paid|sent|complained|amount) |is not a real date$|^The complaint/.test(message)) throw new HttpError(400, message);
         console.error("invite failed:", name);
         throw new HttpError(502, "The email could not be sent. Try again in a few minutes.");
       }

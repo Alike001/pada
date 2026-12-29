@@ -51,7 +51,7 @@ export function explainReply(kind: ReplyKind, c: Case, today: Day): string {
     const next = decide(c, d.until).action;
     return `That is a promise, not a refund. Keep the message, and check your balance. If the money hasn't come by ${shortDate(d.until)}, you can ${next === "wait" || next === "done" ? "check again" : NEXT[next]}.`;
   }
-  const start = kind === "promised" ? "Your bank promised to return it, but a promise is not a refund." : kind === "arrived" ? "Your bank says the money reached the other account. Check there first. If it isn't there, ask your bank for proof that it was credited." : kind === "working" ? "Your bank says it is still working on it." : "Pada couldn't tell what this reply means, so nothing has changed.";
+  const start = kind === "promised" ? "Your bank promised to return it, but a promise is not a refund." : kind === "arrived" ? "Your bank says the money reached the other account. " + (c.shop ? "Ask the shop to check first. If they got it, ask them for a refund. If they didn't" : "Check there first. If it isn't there") + ", ask your bank for proof that it was credited." : kind === "working" ? "Your bank says it is still working on it." : "Pada couldn't tell what this reply means, so nothing has changed.";
   if (d.action !== "wait") return `${start} Today is the day to ${NEXT[d.action]}, and your message is ready.`;
   if (!d.until) return `${start} Your case is with the regulator.`;
   const next = decide(c, d.until).action;

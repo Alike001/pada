@@ -25,7 +25,7 @@ const SCHEMA = `
   CREATE TABLE IF NOT EXISTS cases (
     id TEXT PRIMARY KEY, country TEXT NOT NULL, sent_on TEXT NOT NULL, amount REAL, email TEXT NOT NULL,
     complained_on TEXT, pushed_on TEXT, escalated_on TEXT, refunded_on TEXT,
-    created_at INTEGER NOT NULL, confirmed_at INTEGER, code_hash TEXT
+    created_at INTEGER NOT NULL, confirmed_at INTEGER, code_hash TEXT, shop INTEGER
   ) STRICT;
   CREATE TABLE IF NOT EXISTS notices (
     case_id TEXT NOT NULL REFERENCES cases(id) ON DELETE CASCADE,
@@ -61,6 +61,7 @@ export function openStore(path: string) {
   db.exec(SCHEMA);
   // Files made before email codes don't have this column yet.
   if (!db.prepare("SELECT 1 FROM pragma_table_info('cases') WHERE name = 'code_hash'").get()) db.exec("ALTER TABLE cases ADD COLUMN code_hash TEXT");
+  if (!db.prepare("SELECT 1 FROM pragma_table_info('cases') WHERE name = 'shop'").get()) db.exec("ALTER TABLE cases ADD COLUMN shop INTEGER");
   if (!db.prepare("SELECT 1 FROM pragma_table_info('sources') WHERE name = 'mark'").get()) db.exec("ALTER TABLE sources ADD COLUMN mark TEXT");
 
   const copyPath = path === ":memory:" ? undefined : `${path}.copy`;
@@ -97,6 +98,7 @@ export function openStore(path: string) {
     id: row.id,
     country: row.country,
     sentOn: row.sent_on,
+    ...(row.shop ? { shop: true } : {}),
     email: row.email,
     amount: row.amount ?? undefined,
     complainedOn: row.complained_on ?? undefined,
@@ -110,8 +112,8 @@ export function openStore(path: string) {
     /** Saves a case and returns its private key, which is never stored. The code goes only to the email address. */
     create(c: NewCase, now: Date, code?: string): string {
       const key = randomBytes(32).toString("base64url");
-      db.prepare("INSERT INTO cases (id, country, sent_on, amount, email, complained_on, created_at, code_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
-        .run(hash(key), c.country, c.sentOn, c.amount ?? null, c.email, c.complainedOn ?? null, now.getTime(), code ? hash(code) : null);
+      db.prepare("INSERT INTO cases (id, country, sent_on, amount, email, complained_on, created_at, code_hash, shop) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+        .run(hash(key), c.country, c.sentOn, c.amount ?? null, c.email, c.complainedOn ?? null, now.getTime(), code ? hash(code) : null, c.shop ? 1 : null);
       return key;
     },
     /** Did this come from the link in the email? Links sent before there were codes count. */

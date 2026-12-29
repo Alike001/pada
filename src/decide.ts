@@ -4,6 +4,8 @@ import { NIGERIA, type RuleId } from "./rules.ts";
 export type Case = {
   country: "NG" | "IN";
   sentOn: Day;
+  /** India only: a UPI payment to a shop, which has its own limit. */
+  shop?: boolean;
   complainedOn?: Day;
   pushedOn?: Day;
   escalatedOn?: Day;
@@ -48,13 +50,17 @@ function nigeria(c: Case, today: Day): Decision {
   return wait(until, rule, until <= announcedUntil);
 }
 
+/** The last day the Indian bank has to reverse it by itself. */
+export const reverseBy = (c: Case): Day => addDays(c.sentOn, c.shop ? 5 : 1);
+
 function india(c: Case, today: Day): Decision {
-  const limit = addDays(c.sentOn, 1);
+  const limit = reverseBy(c);
+  const rule = c.shop ? "in-5-days" : "in-next-day";
   const owedPerDelay = Math.max(0, daysBetween(limit, today)) * 100;
   if (!c.complainedOn) {
     return today > limit
-      ? { action: "complain", rule: "in-next-day", certain: true, owedPerDelay }
-      : { ...wait(addDays(limit, 1), "in-next-day", true), owedPerDelay };
+      ? { action: "complain", rule, certain: true, owedPerDelay }
+      : { ...wait(addDays(limit, 1), rule, true), owedPerDelay };
   }
   // The directions say one month and the Ombudsman says 30 full days. The later one satisfies both.
   const [month, thirty] = [addMonth(c.complainedOn), addDays(c.complainedOn, 31)];

@@ -12,7 +12,8 @@ async function compare() {
   const today = todayIn(country, new Date());
   const sent = addDays(today, -pick(25));
   const complained = pick(4) ? addDays(sent, pick(4)) : "";
-  const input = { country, debited: "yes", sent, complained: complained > today ? "" : complained };
+  const paid = country === "IN" && pick(2) ? "shop" : "person";
+  const input = { country, debited: "yes", paid, sent, complained: complained > today ? "" : complained };
   const mine = check(input, today);
   const box = $("compared");
   let theirs;
@@ -25,7 +26,7 @@ async function compare() {
   const told = input.complained ? `bank told on ${longDate(input.complained)}` : "bank not told yet";
   const side = (who, r) => el("div", {}, el("h3", { textContent: who }), el("p", { className: "title", textContent: r.title }), el("p", { textContent: r.because }));
   box.replaceChildren(
-    el("p", { textContent: `${country === "NG" ? "Nigeria" : "India"}: transfer on ${longDate(sent)}, ${told}.` }),
+    el("p", { textContent: `${country === "NG" ? "Nigeria" : "India"}: ${paid === "shop" ? "shop payment" : "transfer"} on ${longDate(sent)}, ${told}.` }),
     el("div", { className: "sides" }, side("Your browser says", mine), side("Our server says", theirs)),
     el("p", { className: same ? "same" : "error", textContent: same ? "They match, word for word." : "They don't match. Please don't rely on Pada until this is fixed." }),
   );

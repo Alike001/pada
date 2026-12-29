@@ -17,9 +17,17 @@
         <label><input type="radio" name="debited" value="unsure"> I'm not sure</label>
       </div>
     </fieldset>
+    <fieldset data-step="paid" hidden>
+      <legend>Who did you pay?</legend>
+      <p class="hint">The bank’s time limit is different for each.</p>
+      <div class="choices">
+        <label><input type="radio" name="paid" value="person"> A person, by UPI or IMPS</label>
+        <label><input type="radio" name="paid" value="shop"> A shop, by UPI</label>
+      </div>
+    </fieldset>
     <fieldset data-step="sent" hidden>
-      <legend>When did you make the transfer?</legend>
-      <p class="hint" id="to-person" hidden>This is for money sent to a person by UPI or IMPS. If you paid a shop, the bank has 5 days, and Pada doesn’t cover that yet.</p>
+      <legend id="when">When did you make the transfer?</legend>
+      <p class="hint" id="to-shop" hidden>If the shop did get the money, ask the shop for a refund instead.</p>
       <div class="choices" data-days="sent"></div>
       <p class="field"><label for="sent-on">Another day</label><input type="date" id="sent-on" name="sent"></p>
       <button class="button" type="button" data-next>Next</button>

@@ -34,6 +34,10 @@ export function check(input: Input, today: Day): Check {
   if (country !== "NG" && country !== "IN") throw new Error("country must be NG or IN");
   if (debited !== "yes" && debited !== "no" && debited !== "unsure") throw new Error("debited must be yes, no or unsure");
 
+  const paid = input.paid || "person";
+  if (paid !== "person" && paid !== "shop") throw new Error("paid must be person or shop");
+  if (paid === "shop" && country !== "IN") throw new Error("paid can only be shop for India");
+
   const nothingToSend = { today, maySendToday: false, action: "none" as const, dateMayMove: false, days: [], message: null } satisfies Partial<Check>;
   if (debited === "no") {
     return {
@@ -55,7 +59,7 @@ export function check(input: Input, today: Day): Check {
   const amount = input.amount ? Number(input.amount) : undefined;
   if (amount !== undefined && !(amount > 0 && Number.isFinite(amount))) throw new Error("amount must be a number above 0");
 
-  return view({ country, sentOn, complainedOn, amount }, today);
+  return view({ country, sentOn, complainedOn, amount, ...(paid === "shop" ? { shop: true } : {}) }, today);
 }
 
 /** Everything a person needs to see about a case today. */

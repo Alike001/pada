@@ -36,7 +36,7 @@ function calendarLink(day) {
 /** Reads the answer aloud. If Pada's voice can't be reached, the device reads it with its own. */
 function listenButton(r, facts = {}) {
   const button = el("button", { className: "listen", type: "button", textContent: "Read it to me" });
-  const asked = new URLSearchParams(Object.entries({ country: facts.country, debited: "yes", sent: facts.sentOn, complained: facts.complainedOn, pushed: facts.pushedOn, escalated: facts.escalatedOn }).filter(([, value]) => value));
+  const asked = new URLSearchParams(Object.entries({ country: facts.country, debited: "yes", paid: facts.shop && "shop", sent: facts.sentOn, complained: facts.complainedOn, pushed: facts.pushedOn, escalated: facts.escalatedOn }).filter(([, value]) => value));
   let sound;
   const rest = () => { sound = undefined; button.textContent = "Read it to me"; };
   const ownVoice = () => {
@@ -61,7 +61,7 @@ function listenButton(r, facts = {}) {
   return button;
 }
 
-const SHORT = [[/^You complained/, "Told bank"], [/^Public holiday/, "Holiday"], [/^Weekend/, "Closed"], [/^Bank's day (\d)/, "Day $1"], [/^Transfer failed/, "Failed"], [/^You can follow up/, "Follow up"], [/^You could follow up/, "Follow up"], [/^Go to the (\w+)/, "$1"], [/^Complain now/, "Tell bank"], [/^₹100 more owed/, "+₹100"], [/^₹100 more if/, ""], [/^Waiting/, ""], [/^Bank's day to reverse it/, "Bank's day"], [/^Bank not told yet/, ""]];
+const SHORT = [[/^You complained/, "Told bank"], [/^Public holiday/, "Holiday"], [/^Weekend/, "Closed"], [/^Bank's day (\d)/, "Day $1"], [/^(?:Transfer|Payment) failed/, "Failed"], [/^You can follow up/, "Follow up"], [/^You could follow up/, "Follow up"], [/^Go to the (\w+)/, "$1"], [/^Complain now/, "Tell bank"], [/^₹100 more owed/, "+₹100"], [/^₹100 more if/, ""], [/^Waiting/, ""], [/^Bank's day to reverse it/, "Bank's day"], [/^Bank not told yet/, ""]];
 const brief = (note) => { for (const [from, to] of SHORT) if (from.test(note)) return note.replace(new RegExp(from.source + ".*"), to); return note; };
 
 /** A month calendar of the case. Tap a day to see what it was, and the bus goes there. */
