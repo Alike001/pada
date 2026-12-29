@@ -82,6 +82,14 @@ Chasing harder doesn't help. In [one published test](https://tech.yahoo.com/ai/c
 
 One job sits outside the Sprite: [WorkOS AuthKit](https://workos.com) checks who may confirm a changed rule, at [the keeper’s desk](https://pada-cairh.sprites.app/keeper).
 
+## Easy to use for more people
+
+- **Speak or type.** Say what the bank told you on a call, and Deepgram writes it down. You check the words before they are saved.
+- **Read or listen.** “Read it to me” says your answer aloud. If Deepgram can't be reached, your phone's own voice reads it.
+- **Clear letters.** The text is set in Atkinson Hyperlegible Next, a typeface made for people with low vision.
+- **Less movement.** If your device is set to reduce motion, Pada cuts its animations.
+- **Checked.** On 29 December 2026 an automatic check (axe, WCAG 2.1 A and AA) found no problems on the main pages, on a phone and a computer. It can't catch everything, and Pada has not been tested with screen reader users yet.
+
 ## Ask Pada from another agent
 
 ```
@@ -117,6 +125,10 @@ Open http://localhost:8080. To publish to your own Sprite, connect AgentMail (an
 ## Limits
 
 Pada can't promise a refund, and it isn't legal advice. It is not a bank or a regulator. It does not cover card payments, cash machines or fraud. In India there is no official date between complaining and the Ombudsman, so Pada does not invent one. Its computer voice is British, because Deepgram has no Nigerian one yet. Holidays in Nigeria are announced during the year, so Pada says when a date could still move.
+
+## Licence
+
+The code is free to use under the [MIT License](LICENSE). That does not cover the photos, fonts or partner logos. The photos and fonts have their own licences, listed below, and the logos belong to their owners.
 
 ## Credits
 

@@ -30,7 +30,7 @@ No sign-in is needed for any of this.
 | **Fly.io Sprites** | Sleeps, wakes at 8:00 in Lagos, remembers every case | [`round.ts`](src/round.ts), [`deploy.sh`](deploy.sh) |
 | **AgentMail** (connector) | Sends reminders and reads the bank replies people forward | [`mail.ts`](src/mail.ts), [`mailbox.ts`](src/mailbox.ts) |
 | **Box** (connector) | Keeps proof pictures that were locked on the phone, so Box can't open them | [`box.ts`](src/box.ts), [`proof.ts`](src/proof.ts), [`seal.ts`](src/seal.ts) |
-| **Deepgram** (connector) | Writes down what the bank said on a call, and reads answers aloud | [`voice.ts`](src/voice.ts) |
+| **Deepgram** (connector) | Lets people speak instead of type, and listen instead of read: it writes down what the bank said on a call, and says the answer aloud | [`voice.ts`](src/voice.ts) |
 | **WorkOS** AuthKit | Lets only a named keeper confirm an official rule that changed. Users never sign in | [`keeper.ts`](src/keeper.ts) |
 
 ## Who decides what

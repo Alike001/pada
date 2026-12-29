@@ -244,7 +244,7 @@ input[type=radio] { width: 1.25rem; height: 1.25rem; accent-color: var(--adire);
 
 .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: clamp(.25rem, .8vw, .5rem); }
 .grid b, .grid i { text-align: center; font-style: normal; font-size: .9rem; color: var(--soft); }
-.grid i { font: 800 clamp(1.5rem, 3.4vw, 2.2rem)/1 Shoulders, Impact, sans-serif; color: #c3c9ea; padding-top: .55rem; }
+.grid i { font: 800 clamp(1.5rem, 3.4vw, 2.2rem)/1 Shoulders, Impact, sans-serif; color: #6f78ad; padding-top: .55rem; }
 .grid button { display: flex; flex-direction: column; align-items: center; min-width: 0; min-height: clamp(3.4rem, 8vw, 5rem); font: inherit; color: var(--adire); background: #e6e8f6; border: 0; border-radius: .3rem; padding: .5rem .1rem .3rem; cursor: pointer; transition: transform .15s; }
 .grid button:hover { transform: translateY(-3px); }
 .grid button span { font: 800 clamp(1.5rem, 3.4vw, 2.2rem)/1 Shoulders, Impact, sans-serif; }
