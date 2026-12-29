@@ -5,7 +5,7 @@ import { $, drawBridge, el, renderResult } from "/result.js";
 
 const REAL = { country: "NG", sentOn: "2026-12-24", complainedOn: "2026-12-24", amount: 5000 };
 const BACK = "2026-12-29";
-const real = { ...view({ ...REAL, refundedOn: BACK }, BACK), because: "It took 5 days and 1 message. Pada said wait the whole time, and sent nothing." };
+const real = { ...view({ ...REAL, refundedOn: BACK }, BACK), because: "It took 5 days and 1 message. Pada started on 28 December, said wait, and sent nothing." };
 drawBridge($("scene"), real.days, real.today, REAL.country);
 renderResult($("real"), { ...real, today: "" }, { ...REAL, refundedOn: BACK }, $("scene"));
 
