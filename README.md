@@ -88,7 +88,7 @@ Open http://localhost:8080. To publish to your own Sprite, connect AgentMail (an
 
 ## Limits
 
-Pada can't promise a refund, and it isn't legal advice. It is not a bank or a regulator. Holidays in Nigeria are announced during the year, so Pada says when a date could still move.
+Pada can't promise a refund, and it isn't legal advice. It is not a bank or a regulator. In India it covers UPI and IMPS transfers to a person, not payments to a shop, which have a different limit. Holidays in Nigeria are announced during the year, so Pada says when a date could still move.
 
 ## Credits
 

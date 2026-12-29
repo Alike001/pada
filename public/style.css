@@ -671,3 +671,4 @@ footer p + p { margin-top: .4rem; color: #c5caf3; }
   .opening > .pitch > .fine { order: 2; margin: 1.2rem 0 1.4rem; }
   .leaf .slip-letter { max-height: none; }
 }
+.actions + .hint { margin-top: .9rem; }
