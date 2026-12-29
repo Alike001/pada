@@ -1,6 +1,6 @@
 import { bridge } from "/rules/bridge.ts";
 import { addDays, daysBetween } from "/rules/calendar.ts";
-import { ahead } from "/rules/check.ts";
+import { ahead, aloud, headline } from "/rules/check.ts";
 import { longDate, shortDate, weekday } from "/rules/explain.ts";
 import { explainReply, readReply } from "/rules/reply.ts";
 
@@ -10,13 +10,6 @@ export const el = (tag, props = {}, ...children) => {
   node.append(...children);
   return node;
 };
-
-const HEADLINES = { push: "Follow up today", complain: "Tell your bank today", escalate: "Go higher today", done: "The money is back" };
-function headline(r) {
-  if (r.action !== "wait" || !r.nextDate) return HEADLINES[r.action] ?? r.title;
-  const left = daysBetween(r.today, r.nextDate);
-  return left === 1 ? "Wait 1 day" : `Wait ${left} days`;
-}
 
 /** The message, with buttons to copy it or open it in email. */
 function letter({ to, subject, body }) {
@@ -39,16 +32,30 @@ function calendarLink(day) {
   return el("a", { className: "button quiet dark", textContent: "Add to my calendar", download: "pada.ics", href: `data:text/calendar;charset=utf-8,${encodeURIComponent(file)}` });
 }
 
-/** Reads the answer aloud with the device's own voice, for anyone who would rather listen. */
-function listenButton(text) {
-  if (!("speechSynthesis" in window)) return "";
+/** Reads the answer aloud. If Pada's voice can't be reached, the device reads it with its own. */
+function listenButton(r, facts = {}) {
   const button = el("button", { className: "listen", type: "button", textContent: "Read it to me" });
-  const rest = () => { button.textContent = "Read it to me"; };
-  button.addEventListener("click", () => {
-    if (speechSynthesis.speaking) return speechSynthesis.cancel();
-    const speech = Object.assign(new SpeechSynthesisUtterance(text), { lang: "en-NG", rate: 0.95, onend: rest, onerror: rest });
-    speechSynthesis.speak(speech);
+  const asked = new URLSearchParams(Object.entries({ country: facts.country, debited: "yes", sent: facts.sentOn, complained: facts.complainedOn, pushed: facts.pushedOn, escalated: facts.escalatedOn }).filter(([, value]) => value));
+  let sound;
+  const rest = () => { sound = undefined; button.textContent = "Read it to me"; };
+  const ownVoice = () => {
+    sound = undefined;
+    if (!("speechSynthesis" in window)) return void (button.textContent = "No sound right now");
+    speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(aloud(r)), { lang: "en-NG", rate: 0.95, onend: rest, onerror: rest }));
     button.textContent = "Stop reading";
+  };
+  button.addEventListener("click", () => {
+    if (sound) { sound.onerror = null; sound.pause(); return rest(); }
+    if (window.speechSynthesis?.speaking) return speechSynthesis.cancel();
+    if (!facts.sentOn || r.action === "done") return ownVoice(); // these words are only on this page
+    const mine = sound = new Audio(`/api/voice?${asked}`);
+    button.textContent = "Getting the voice";
+    let failed = false;
+    const fail = () => { if (failed || sound !== mine) return; failed = true; ownVoice(); };
+    mine.onplaying = () => { button.textContent = "Stop reading"; };
+    mine.onended = rest;
+    mine.onerror = fail;
+    mine.play().catch(fail);
   });
   return button;
 }
@@ -107,7 +114,7 @@ export function renderResult(box, r, facts, scene) {
   const next = r.nextDate ? `Come back on ${shortDate(r.nextDate)}.` : "";
   const banner = el("div", { className: "banner" }, el("h2", { className: "title", textContent: title }));
   if (next) banner.append(el("p", { className: "next", textContent: next }));
-  banner.append(el("p", { textContent: r.because }), listenButton(`${title}. ${r.because} ${next}`));
+  banner.append(el("p", { textContent: r.because }), listenButton(r, facts));
   const parts = [banner];
   if (r.message) parts.push(el("section", {}, el("h2", { textContent: r.message.to ? `Your message to ${r.message.to}` : "Your message to your bank" }), ...letter(r.message)));
   if (r.days.length && r.action !== "done") {

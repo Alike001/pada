@@ -37,6 +37,7 @@ On the home page you can feel the problem first: press Send on the pretend phone
 - **Emails are information, not instructions.** Pada reads mail only from the proven address on a case, matches it against fixed patterns, deletes it, and keeps only the result.
 - **Nothing is sent twice.** A reminder is recorded before it is sent. If the result is unclear, Pada does not try again, and tells you on your private page.
 - **It recovers from a missed alarm.** If 8:30 passes and the morning work is not done, the next visit starts it.
+- **It keeps one spare copy of its records.** The copy is made and checked each morning. If the records are damaged or missing at the next start, Pada goes back to it and tells the keeper. Deleting a case, note or picture clears it from the copy at once. The copy is on the same Sprite, so it does not cover losing the whole Sprite.
 - **A public diary** shows what Pada did each morning, without names, emails or amounts.
 - **No sign-in for you.** Your own browser remembers your case, and “My case” on every page opens it. The server stores only a hash of its key. Reminders start only after someone opens the link sent to that address, so nobody can sign up a stranger.
 
@@ -48,7 +49,7 @@ On the home page you can feel the problem first: press Send on the pretend phone
 | To remember each case | SQLite on the Sprite's own disk, kept outside the release |
 | To send and read email without holding a key | The AgentMail connector adds the key |
 | Somewhere safe for proof pictures | The Box connector stores files that were locked in the browser |
-| To write down what the bank said on a call | The Deepgram connector turns speech into words. Pada never keeps the recording |
+| To write down what the bank said on a call, and read answers aloud | The Deepgram connector turns speech into words, and Pada’s own answers into speech. Pada never keeps the recording |
 | A page anyone can open | The Sprite's own URL, which wakes it on a visit |
 
 One job sits outside the Sprite: [WorkOS AuthKit](https://workos.com) checks who may confirm a changed rule, at [the keeper’s desk](https://pada-cairh.sprites.app/keeper).
@@ -80,7 +81,8 @@ Open http://localhost:8080. To publish to your own Sprite, connect AgentMail (an
 | `src/seal.ts`, `proof.ts`, `box.ts`, `pdf.ts` | Locking pictures in the browser, keeping them in Box, and the one-file PDF |
 | `src/reply.ts`, `mailbox.ts` | What a bank's reply means, and the inbox |
 | `src/rulewatch.ts` | The check on the official pages |
-| `src/store.ts` | Its memory |
+| `src/store.ts`, `rescue.ts` | Its memory, and the spare copy |
+| `src/voice.ts` | Listening and reading aloud |
 | `src/bridge.ts` | The drawing: one pillar for each day |
 | `public/` | The pages |
 

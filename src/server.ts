@@ -1,8 +1,10 @@
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { stripTypeScriptTypes } from "node:module";
+import { brotliCompressSync, constants, gzipSync } from "node:zlib";
 import { addDays } from "./calendar.ts";
-import { check, todayIn, view, type Input } from "./check.ts";
+import { aloud, check, date, todayIn, view, type Input } from "./check.ts";
 import { readCookie, sessions, type Keepers } from "./keeper.ts";
 import { live } from "./live.ts";
 import { readMail, type Inbox } from "./mailbox.ts";
@@ -10,8 +12,8 @@ import { PAGES, renderPage } from "./pages.ts";
 import { keepProof, PROOFS, readProof, type Proof, type Vault } from "./proof.ts";
 import { explainReply } from "./reply.ts";
 import { WAYS, type Milestone, type Note, type Store, type Watched } from "./store.ts";
-import { round } from "./round.ts";
-import type { Hear } from "./voice.ts";
+import { round, tellRestored } from "./round.ts";
+import type { Hear, Say } from "./voice.ts";
 import { waker } from "./wake.ts";
 import { download, type Get } from "./rulewatch.ts";
 import { invite, Refused, type Send } from "./watch.ts";
@@ -22,7 +24,6 @@ const JS = "text/javascript; charset=utf-8";
 /** Every file the site can serve. Anything not listed here does not exist. */
 function loadSite(): Map<string, { type: string; body: Buffer | string }> {
   const site = new Map<string, { type: string; body: Buffer | string }>();
-  for (const path of Object.keys(PAGES)) site.set(path, { type: "text/html; charset=utf-8", body: renderPage(path) });
   site.set("/style.css", { type: "text/css; charset=utf-8", body: read("../public/style.css") });
   for (const script of ["home", "start", "live", "proof", "case", "result", "proofs", "mine", "snow", "notes", "days", "keeper", "file"]) site.set(`/${script}.js`, { type: JS, body: read(`../public/${script}.js`) });
   for (const photo of ["waiting", "guessing", "asking", "happy"]) site.set(`/photos/${photo}.webp`, { type: "image/webp", body: read(`../public/photos/${photo}.webp`) });
@@ -35,7 +36,35 @@ function loadSite(): Map<string, { type: string; body: Buffer | string }> {
   for (const file of ["calendar", "rules", "decide", "explain", "message", "check", "bridge", "reply", "seal", "pdf"]) {
     site.set(`/rules/${file}.ts`, { type: JS, body: stripTypeScriptTypes(read(`./${file}.ts`).toString()) });
   }
+  for (const path of Object.keys(PAGES)) site.set(path, { type: "text/html; charset=utf-8", body: withScripts(renderPage(path), site) });
   return site;
+}
+
+/** Names every script a page needs at the top, so a slow phone fetches them together and not one after another. */
+function withScripts(html: string, site: Map<string, { body: Buffer | string }>): string {
+  const needed = new Set([...html.matchAll(/<script type="module" src="([^"]+)"/g)].map((m) => m[1]!));
+  for (const file of needed) {
+    for (const [, from] of String(site.get(file)!.body).matchAll(/^(?:import|export)\b[^;]*?"(\.?\/[^"]+)";/gm)) needed.add(from!.startsWith("./") ? `/rules/${from!.slice(2)}` : from!);
+  }
+  return html.replace('<link rel="stylesheet"', `${[...needed].map((file) => `<link rel="modulepreload" href="${file}">\n`).join("")}<link rel="stylesheet"`);
+}
+
+type Packed = { body: Buffer; etag: string; encoding?: "br" | "gzip" };
+/** Packs each file the first time someone asks for it that way, and keeps the result. */
+function packer() {
+  const done = new Map<string, Packed>();
+  return (path: string, file: { type: string; body: Buffer | string }, accept: string): Packed => {
+    const encoding = !/^text|svg/.test(file.type) ? undefined : /\bbr\b/.test(accept) ? "br" : /\bgzip\b/.test(accept) ? "gzip" : undefined;
+    const name = `${encoding} ${path}`;
+    let packed = done.get(name);
+    if (!packed) {
+      const raw = Buffer.from(file.body);
+      const body = encoding === "br" ? brotliCompressSync(raw, { params: { [constants.BROTLI_PARAM_QUALITY]: 9 } }) : encoding ? gzipSync(raw) : raw;
+      packed = { body, encoding, etag: `"${createHash("sha256").update(body).digest("base64url").slice(0, 22)}"` };
+      done.set(name, packed);
+    }
+    return packed;
+  };
 }
 
 const HEADERS = {
@@ -45,7 +74,7 @@ const HEADERS = {
 };
 
 /** Without an `address`, Pada has no mailbox and offers no email. */
-type App = { now: () => Date; store: Store; send: Send; site: string; address?: string; inbox?: Inbox; vault?: Vault; hear?: Hear; keepers?: Keepers; open?: Get; catchUp?: (now: Date) => Promise<unknown> };
+type App = { now: () => Date; store: Store; send: Send; site: string; address?: string; inbox?: Inbox; vault?: Vault; hear?: Hear; say?: Say; keepers?: Keepers; open?: Get; catchUp?: (now: Date) => Promise<unknown> };
 const ALARM_HAS_UNTIL = "07:30"; // UTC, half an hour after 8:00 in Lagos
 const MAIL_EVERY_MS = 10_000;
 const MILESTONES: Milestone[] = ["complained", "pushed", "escalated", "refunded"];
@@ -53,6 +82,7 @@ const MAX_BODY = 10_000;
 const MAX_PICTURE = 3_000_000;
 const MAX_NOTES = 30;
 const MAX_LOCKED_NOTE = 6_000; // about 1,000 characters, locked
+const VOICES_A_DAY = 200;
 const SPOKEN_A_DAY = { oneCase: 20, everyone: 300 };
 
 class HttpError extends Error {
@@ -115,8 +145,9 @@ const onlyText = (body: Record<string, unknown>): Input =>
 
 const hideEmail = (email: string) => `${email[0]}••${email.slice(email.indexOf("@"))}`;
 
-export function app({ now, store, send, site: home, address, inbox, vault, hear, keepers, open = download, catchUp }: App) {
+export function app({ now, store, send, site: home, address, inbox, vault, hear, say, keepers, open = download, catchUp }: App) {
   const site = loadSite();
+  const pack = packer();
   const wake = waker(open, now);
   let readAt = 0;
   let reading: Promise<void> | undefined;
@@ -204,6 +235,47 @@ export function app({ now, store, send, site: home, address, inbox, vault, hear,
       throw new HttpError(503, "Pada couldn't turn that into words just now. You can type it instead.");
     });
     json(res, 200, { words });
+  }
+
+  /** Sounds made today, by their words. The same answer is only made once. */
+  let voices = { day: "", made: new Map<string, Promise<Uint8Array<ArrayBuffer>>>() };
+  /** Reads out Pada's own answer to these dates. It never reads words that someone sends. */
+  async function speak(query: string, req: IncomingMessage, res: ServerResponse) {
+    const input = Object.fromEntries(new URLSearchParams(query));
+    const today = todayIn(input.country ?? "", now());
+    let text: string;
+    try {
+      const first = check(input, today);
+      const did = (name: "pushed" | "escalated") => (input[name] ? date(name, input[name], today) : undefined);
+      const [pushedOn, escalatedOn] = [did("pushed"), did("escalated")];
+      text = aloud(first.action === "none" || !(pushedOn || escalatedOn) ? first
+        : view({ country: input.country as Watched["country"], sentOn: input.sent!, complainedOn: input.complained || undefined, pushedOn, escalatedOn }, today));
+    } catch (error) {
+      throw new HttpError(400, (error as Error).message);
+    }
+    if (!say) throw new HttpError(503, "Pada has no voice here. Your phone can read it instead.");
+    const day = now().toISOString().slice(0, 10);
+    if (voices.day !== day) voices = { day, made: new Map() };
+    const { made } = voices;
+    let sound = made.get(text);
+    if (!sound) {
+      if (made.size >= VOICES_A_DAY) throw new HttpError(429, "Pada has read enough for today. Your phone can read it instead.");
+      sound = say(text);
+      made.set(text, sound);
+      sound.catch(() => made.delete(text)); // so the next person can try again
+    }
+    const bytes = await sound.catch((error) => {
+      console.error("not read out:", error.message);
+      throw new HttpError(503, "The voice can't be reached. Your phone can read it instead.");
+    });
+    const headers = { ...HEADERS, "content-type": "audio/mpeg", "cache-control": "private, max-age=3600", "accept-ranges": "bytes" };
+    // iPhones ask for sound in pieces and refuse to play without them.
+    const piece = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range ?? "");
+    if (!piece) return void res.writeHead(200, { ...headers, "content-length": bytes.length }).end(bytes);
+    const from = Number(piece[1]);
+    const to = Math.min(piece[2] ? Number(piece[2]) : Infinity, bytes.length - 1);
+    if (from > to) return void res.writeHead(416, { ...HEADERS, "content-range": `bytes */${bytes.length}` }).end();
+    res.writeHead(206, { ...headers, "content-range": `bytes ${from}-${to}/${bytes.length}`, "content-length": to - from + 1 }).end(bytes.subarray(from, to + 1));
   }
 
   const signedIn = sessions(now);
@@ -314,8 +386,11 @@ export function app({ now, store, send, site: home, address, inbox, vault, hear,
     if (path === "/api/diary") return json(res, 200, { canWatch: Boolean(address), mornings: store.diary(), sources: store.sources() }, true);
     const file = site.get(path);
     if (!file) return json(res, 404, { error: "not found" });
-    res.writeHead(200, { ...HEADERS, "content-type": file.type, "cache-control": /^\/(fonts|photos|logos)\//.test(path) ? "public, max-age=604800" : "no-cache" });
-    res.end(file.body);
+    const packed = pack(path, file, String(req.headers["accept-encoding"] ?? ""));
+    const kept = { etag: packed.etag, vary: "accept-encoding", "cache-control": /^\/(fonts|photos|logos)\//.test(path) ? "public, max-age=604800" : "no-cache" };
+    if (String(req.headers["if-none-match"] ?? "").replaceAll("W/", "").includes(packed.etag)) return void res.writeHead(304, { ...HEADERS, ...kept }).end();
+    res.writeHead(200, { ...HEADERS, "content-type": file.type, ...(packed.encoding ? { "content-encoding": packed.encoding } : {}), ...kept });
+    res.end(packed.body);
   }
 
   return createServer(async (req, res) => {
@@ -323,6 +398,7 @@ export function app({ now, store, send, site: home, address, inbox, vault, hear,
     noticeMissedMorning();
     try {
       if (req.method === "GET" && (path === "/keeper/in" || path === "/keeper/back")) await enter(path, query, req, res);
+      else if (req.method === "GET" && path === "/api/voice") await speak(query, req, res);
       else if (req.method === "GET" || req.method === "HEAD") look(path, query, req, res);
       else if (req.method === "POST" && path === "/api/case/proof/add") await addPicture(query, req, res);
       else if (req.method === "POST" && path === "/api/wake") {
@@ -345,6 +421,7 @@ export function app({ now, store, send, site: home, address, inbox, vault, hear,
 
 if (import.meta.main) {
   const port = Number(process.env.PORT ?? 8080);
-  const kit = live();
+  const kit = live(true);
+  if (kit.restored) tellRestored(kit).catch((error) => console.error("keeper not told:", error.name));
   app({ now: () => new Date(), ...kit, catchUp: (now) => round(kit, now, true) }).listen(port, () => console.log(`Pada is listening on ${port}`));
 }

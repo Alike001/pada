@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import { chmodSync, existsSync, renameSync, rmSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import type { Day } from "./calendar.ts";
 import type { Case, Decision } from "./decide.ts";
@@ -62,6 +63,36 @@ export function openStore(path: string) {
   if (!db.prepare("SELECT 1 FROM pragma_table_info('cases') WHERE name = 'code_hash'").get()) db.exec("ALTER TABLE cases ADD COLUMN code_hash TEXT");
   if (!db.prepare("SELECT 1 FROM pragma_table_info('sources') WHERE name = 'mark'").get()) db.exec("ALTER TABLE sources ADD COLUMN mark TEXT");
 
+  const copyPath = path === ":memory:" ? undefined : `${path}.copy`;
+  /** Replaces the one spare copy. It is checked before it takes the old one's place. */
+  const copy = () => {
+    if (!copyPath) return;
+    const fresh = `${copyPath}.${process.pid}`;
+    try {
+      rmSync(fresh, { force: true });
+      db.prepare("VACUUM INTO ?").run(fresh);
+      chmodSync(fresh, 0o600);
+      const look = new DatabaseSync(fresh, { readOnly: true });
+      const state = look.prepare("PRAGMA quick_check").get()?.quick_check;
+      look.close();
+      if (state !== "ok") throw new Error("the new copy is not good");
+      renameSync(fresh, copyPath);
+    } finally {
+      rmSync(fresh, { force: true });
+    }
+  };
+  /** Deleted means deleted: the spare copy and SQLite's log must not remember it either. */
+  const forgot = () => {
+    if (!copyPath) return;
+    try {
+      if (existsSync(copyPath)) copy();
+    } catch (error) {
+      rmSync(copyPath, { force: true }); // no copy is better than one that keeps what someone deleted
+      console.error("copy dropped:", (error as Error).message);
+    }
+    db.exec("PRAGMA wal_checkpoint(TRUNCATE)");
+  };
+
   const watched = (row: any): Watched => ({
     id: row.id,
     country: row.country,
@@ -99,7 +130,7 @@ export function openStore(path: string) {
       db.prepare(`UPDATE cases SET ${COLUMN[did]} = ? WHERE id = ?`).run(day, hash(key));
     },
     remove(key: string): void {
-      db.prepare("DELETE FROM cases WHERE id = ?").run(hash(key));
+      if (db.prepare("DELETE FROM cases WHERE id = ?").run(hash(key)).changes) forgot();
     },
     open(): Watched[] {
       return db.prepare("SELECT * FROM cases WHERE confirmed_at IS NOT NULL AND refunded_on IS NULL ORDER BY created_at").all().map(watched);
@@ -143,7 +174,7 @@ export function openStore(path: string) {
     },
     /** Without the half key, the copy in Box can never be opened again, not even with the link. */
     dropProof(key: string, kind: Proof): void {
-      db.prepare("UPDATE proofs SET salt = NULL, sealed = NULL, box_id = NULL WHERE case_id = ? AND kind = ?").run(hash(key), kind);
+      if (db.prepare("UPDATE proofs SET salt = NULL, sealed = NULL, box_id = NULL WHERE case_id = ? AND kind = ? AND salt IS NOT NULL").run(hash(key), kind).changes) forgot();
     },
     proofSaves: (key: string): number => Number(db.prepare("SELECT count(*) AS n FROM proofs WHERE case_id = ?").get(hash(key))!.n),
     proofs(key: string): { kind: Proof; day: Day; inBox: boolean }[] {
@@ -169,7 +200,7 @@ export function openStore(path: string) {
       db.prepare("INSERT INTO notes (case_id, day, how, salt, sealed) VALUES (?, ?, ?, ?, ?)").run(hash(key), day, how, salt, sealed);
     },
     dropNote(key: string, id: number): void {
-      db.prepare("DELETE FROM notes WHERE case_id = ? AND id = ?").run(hash(key), id);
+      if (db.prepare("DELETE FROM notes WHERE case_id = ? AND id = ?").run(hash(key), id).changes) forgot();
     },
     notes(key: string): Note[] {
       return db.prepare("SELECT id, day, how, salt, sealed FROM notes WHERE case_id = ? ORDER BY day, id").all(hash(key)).map((row) => ({ ...row })) as any;
@@ -212,8 +243,9 @@ export function openStore(path: string) {
 
     /** Forgets invitations nobody opened, and finished cases after 30 days. */
     forget(now: Date, today: Day): void {
-      db.prepare("DELETE FROM cases WHERE confirmed_at IS NULL AND created_at < ?").run(now.getTime() - 2 * DAY_MS);
-      db.prepare("DELETE FROM cases WHERE refunded_on IS NOT NULL AND julianday(?) - julianday(refunded_on) > 30").run(today);
+      const late = db.prepare("DELETE FROM cases WHERE confirmed_at IS NULL AND created_at < ?").run(now.getTime() - 2 * DAY_MS).changes;
+      const old = db.prepare("DELETE FROM cases WHERE refunded_on IS NOT NULL AND julianday(?) - julianday(refunded_on) > 30").run(today).changes;
+      if (late || old) forgot();
     },
 
     /** One line for each morning Pada woke. It holds counts and reasons, never people. */
@@ -227,6 +259,7 @@ export function openStore(path: string) {
     },
     /** Everything on disk, for the test that proves private links are not there. */
     dump: () => ["cases", "notices", "invites", "diary", "replies", "proofs", "notes", "sources", "confirmed", "warnings"].map((table) => db.prepare(`SELECT * FROM ${table}`).all()),
+    copy,
     close: () => db.close(),
   };
 }

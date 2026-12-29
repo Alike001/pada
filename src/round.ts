@@ -16,8 +16,23 @@ export async function round(kit: Kit, now: Date, late = false): Promise<{ watchi
   if (vault) await tidyProof(store, vault, day);
   const held = store.held();
   const done = await morning(store, send, now, held);
+  try {
+    store.copy();
+  } catch (error) {
+    console.error("no copy made:", (error as Error).message);
+  }
   await warnKeeper(kit, day, late);
   return { ...done, held: held.size };
+}
+
+/** Tells the keeper that Pada started from its morning copy. */
+export async function tellRestored({ send, site, keeperEmail }: Kit): Promise<void> {
+  if (!keeperEmail) return;
+  await send({
+    to: keeperEmail,
+    subject: "Pada restored its records from a copy",
+    text: ["Pada's records were damaged or missing when it started, so it went back to its last copy.", "Anything people added after that copy may be gone. The damaged file, if there was one, is kept beside the new one as pada.db.broken.", `See the diary: ${site}/live#diary`].join("\n\n"),
+  });
 }
 
 /** Writes to the keeper only when a person is needed, and once for each reason. */

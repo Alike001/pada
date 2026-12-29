@@ -1,6 +1,6 @@
 import { addDays, daysBetween, type Day } from "./calendar.ts";
 import { decide, type Case, type Decision } from "./decide.ts";
-import { answer, countedDays, type Step } from "./explain.ts";
+import { answer, countedDays, shortDate, type Step } from "./explain.ts";
 import { draft, type Message } from "./message.ts";
 import { RULES, type RuleId } from "./rules.ts";
 
@@ -74,13 +74,26 @@ export function view(c: Case & { amount?: number }, today: Day): Check {
   };
 }
 
-function date(name: string, value: string | undefined, today: Day): Day {
+export function date(name: string, value: string | undefined, today: Day): Day {
   if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new Error(`${name} must be a date like 2026-12-28`);
   addDays(value, 0); // throws when the date does not exist
   if (value > today) throw new Error(`${name} cannot be in the future`);
   if (daysBetween(value, today) > 365) throw new Error(`${name} is more than a year ago, which Pada does not cover`);
   return value;
 }
+
+const HEADLINES: Partial<Record<Check["action"], string>> = { push: "Follow up today", complain: "Tell your bank today", escalate: "Go higher today", done: "The money is back" };
+
+/** The big words at the top of an answer. */
+export function headline(r: Check): string {
+  if (r.action !== "wait" || !r.nextDate) return HEADLINES[r.action] ?? r.title;
+  const left = daysBetween(r.today, r.nextDate);
+  return left === 1 ? "Wait 1 day" : `Wait ${left} days`;
+}
+
+/** The same answer, as it is read out. */
+export const aloud = (r: Check): string =>
+  `${headline(r)}. ${r.because}${r.nextDate ? ` Come back on ${shortDate(r.nextDate)}.` : ""}`.replace(/₹(\d+)/g, "$1 rupees");
 
 export type Ahead = { day: Day; action: "complain" | "push" | "escalate"; message: Message };
 
