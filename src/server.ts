@@ -10,6 +10,7 @@ import { PAGES, renderPage } from "./pages.ts";
 import { keepProof, PROOFS, readProof, type Proof, type Vault } from "./proof.ts";
 import { explainReply } from "./reply.ts";
 import { WAYS, type Milestone, type Note, type Store, type Watched } from "./store.ts";
+import { round } from "./round.ts";
 import type { Hear } from "./voice.ts";
 import { waker } from "./wake.ts";
 import { download, type Get } from "./rulewatch.ts";
@@ -44,7 +45,8 @@ const HEADERS = {
 };
 
 /** Without an `address`, Pada has no mailbox and offers no email. */
-type App = { now: () => Date; store: Store; send: Send; site: string; address?: string; inbox?: Inbox; vault?: Vault; hear?: Hear; keepers?: Keepers; open?: Get };
+type App = { now: () => Date; store: Store; send: Send; site: string; address?: string; inbox?: Inbox; vault?: Vault; hear?: Hear; keepers?: Keepers; open?: Get; catchUp?: (now: Date) => Promise<unknown> };
+const ALARM_HAS_UNTIL = "07:30"; // UTC, half an hour after 8:00 in Lagos
 const MAIL_EVERY_MS = 10_000;
 const MILESTONES: Milestone[] = ["complained", "pushed", "escalated", "refunded"];
 const MAX_BODY = 10_000;
@@ -113,7 +115,7 @@ const onlyText = (body: Record<string, unknown>): Input =>
 
 const hideEmail = (email: string) => `${email[0]}••${email.slice(email.indexOf("@"))}`;
 
-export function app({ now, store, send, site: home, address, inbox, vault, hear, keepers, open = download }: App) {
+export function app({ now, store, send, site: home, address, inbox, vault, hear, keepers, open = download, catchUp }: App) {
   const site = loadSite();
   const wake = waker(open, now);
   let readAt = 0;
@@ -126,6 +128,15 @@ export function app({ now, store, send, site: home, address, inbox, vault, hear,
       .catch((error) => console.error("inbox not read:", error.name))
       .finally(() => { reading = undefined; });
     return reading;
+  };
+  let caughtUpAt = 0;
+  /** If the morning alarm failed, a visit does its work. A failed try waits ten minutes. */
+  const noticeMissedMorning = () => {
+    const at = now();
+    if (!catchUp || at.toISOString().slice(11, 16) < ALARM_HAS_UNTIL || at.getTime() - caughtUpAt < 600_000) return;
+    if (store.diary(1)[0]?.day === todayIn("NG", at)) return;
+    caughtUpAt = at.getTime();
+    catchUp(at).catch((error) => console.error("could not catch up:", error.name));
   };
   /** Counts recordings for one day, so nobody can run up the bill. It lives in memory only. */
   let spoken = { day: "", all: 0, by: new Map<string, number>() };
@@ -152,7 +163,7 @@ export function app({ now, store, send, site: home, address, inbox, vault, hear,
   const show = (key: string, c: Watched) => {
     const { id, email, ...facts } = c;
     const heard = store.events(key).map(({ day, what }) => ({ day, what, means: explainReply(what, c, todayIn(c.country, now())) }));
-    return { ...view(c, todayIn(c.country, now())), ...facts, email: hideEmail(email), notices: store.notices(key), proofs: store.proofs(key), notes: store.notes(key), canSpeak: Boolean(hear), heard, forwardTo: address };
+    return { ...view(c, todayIn(c.country, now())), ...facts, email: hideEmail(email), notices: store.notices(key), proofs: store.proofs(key), notes: store.notes(key), canSpeak: Boolean(hear), heard, forwardTo: address, onHold: [...store.held()].some((rule) => rule.startsWith(c.country.toLowerCase())) };
   };
 
   const findCase = (req: IncomingMessage) => {
@@ -309,6 +320,7 @@ export function app({ now, store, send, site: home, address, inbox, vault, hear,
 
   return createServer(async (req, res) => {
     const [path = "/", query = ""] = (req.url ?? "/").split(/\?(.*)/s);
+    noticeMissedMorning();
     try {
       if (req.method === "GET" && (path === "/keeper/in" || path === "/keeper/back")) await enter(path, query, req, res);
       else if (req.method === "GET" || req.method === "HEAD") look(path, query, req, res);
@@ -333,5 +345,6 @@ export function app({ now, store, send, site: home, address, inbox, vault, hear,
 
 if (import.meta.main) {
   const port = Number(process.env.PORT ?? 8080);
-  app({ now: () => new Date(), ...live() }).listen(port, () => console.log(`Pada is listening on ${port}`));
+  const kit = live();
+  app({ now: () => new Date(), ...kit, catchUp: (now) => round(kit, now, true) }).listen(port, () => console.log(`Pada is listening on ${port}`));
 }

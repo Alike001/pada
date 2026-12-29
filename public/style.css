@@ -607,6 +607,8 @@ footer p + p { margin-top: .4rem; color: #c5caf3; }
 .watch .again { margin: 1.1rem 0 .8rem; }
 .todo { background: var(--marigold); padding: 1rem var(--edge); }
 .todo p { max-width: 72rem; margin: 0 auto; }
+.hold { background: #fbdfe1; }
+.hold + .todo { border-top: 1px solid var(--ink); }
 
 /* Lagos in December: a string of lights for each day, and fireworks when the year turns. */
 .lights { opacity: 0; transition: opacity .6s; }

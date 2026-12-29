@@ -41,6 +41,7 @@ function show(c) {
   $("watching").dataset.resting = back || asleep;
   $("state").textContent = back ? "Pada has stopped watching" : asleep ? "Pada can't email you yet" : "Pada is watching";
   $("status").textContent = back ? "It will forget this case in 30 days, or now if you delete it." : asleep ? "It starts watching once you tap the link in your email." : `It will email ${c.email} when there is something to do.${unclear ? " One email may not have reached you, so check here too." : ""}`;
+  $("hold").hidden = !c.onHold || back;
   $("todo").hidden = !asleep;
   $("todo-text").textContent = `Open the email we sent to ${c.email} and tap the link, so Pada can tell you when it's time. Check spam too. If you don't, this case is forgotten in 2 days.`;
   countdown();

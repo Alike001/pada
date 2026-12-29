@@ -21,7 +21,7 @@ export function live() {
   const keepers: Keepers | undefined = client
     ? { door: workos({ client, back: `${site}/keeper/back` }), ids: (process.env.PADA_KEEPERS ?? "").split(",").filter(Boolean) }
     : undefined;
-  return { address, store: openStore(`${folder}/pada.db`), ...mail(address), vault, hear, site, keepers };
+  return { address, store: openStore(`${folder}/pada.db`), ...mail(address), vault, hear, site, keepers, keeperEmail: process.env.PADA_KEEPER_EMAIL || undefined };
 }
 
 /** Asks the Sprite where a connector is, the first time it is needed. */

@@ -49,6 +49,7 @@ const SCHEMA = `
   ) STRICT;
   CREATE TABLE IF NOT EXISTS sources (url TEXT PRIMARY KEY, rules TEXT NOT NULL, state TEXT NOT NULL, day TEXT NOT NULL, mark TEXT) STRICT;
   CREATE TABLE IF NOT EXISTS confirmed (url TEXT NOT NULL, mark TEXT NOT NULL, day TEXT NOT NULL, keeper TEXT NOT NULL, PRIMARY KEY (url, mark)) STRICT;
+  CREATE TABLE IF NOT EXISTS warnings (what TEXT PRIMARY KEY, day TEXT NOT NULL) STRICT;
 `;
 
 /** Pada's memory. The private link is the only key to a case, and only its hash is kept. */
@@ -189,6 +190,9 @@ export function openStore(path: string) {
     held(): Set<RuleId> {
       return new Set(this.sources().filter((s) => s.state === "changed" && !s.confirmedOn).flatMap((s) => s.rules));
     },
+    /** False means the keeper was already told about this. */
+    claimWarning: (what: string, day: Day): boolean => db.prepare("INSERT OR IGNORE INTO warnings VALUES (?, ?)").run(what, day).changes === 1,
+    dropWarning: (what: string): void => void db.prepare("DELETE FROM warnings WHERE what = ?").run(what),
     /** False means the page is not the one Pada saw last, or it needs no confirming. */
     confirmPage(url: string, mark: string, keeper: string, day: Day): boolean {
       return db.prepare("INSERT OR IGNORE INTO confirmed SELECT url, mark, ?, ? FROM sources WHERE url = ? AND mark = ? AND state = 'changed'").run(day, keeper, url, mark).changes === 1;
@@ -222,7 +226,7 @@ export function openStore(path: string) {
       return db.prepare("SELECT * FROM diary ORDER BY day DESC LIMIT ?").all(limit).map((row: any) => ({ ...row, reasons: JSON.parse(row.reasons) }));
     },
     /** Everything on disk, for the test that proves private links are not there. */
-    dump: () => ["cases", "notices", "invites", "diary", "replies", "proofs", "notes", "sources", "confirmed"].map((table) => db.prepare(`SELECT * FROM ${table}`).all()),
+    dump: () => ["cases", "notices", "invites", "diary", "replies", "proofs", "notes", "sources", "confirmed", "warnings"].map((table) => db.prepare(`SELECT * FROM ${table}`).all()),
     close: () => db.close(),
   };
 }
