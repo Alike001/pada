@@ -185,5 +185,6 @@ test("the home page says why it matters, lets you try the lock, and names only t
   assert.match(part("file"), /made-up/, "the example is labelled");
   const crew = [...part("crew").matchAll(/<img src="(\/logos\/\w+\.svg)" alt="([^"]+)"/g)];
   assert.deepEqual(crew.map((m) => m[2]), ["Fly.io", "AgentMail", "Box", "Deepgram", "WorkOS"]);
+  assert.doesNotMatch(home, /href="\/keeper/, "visitors are never led to a sign-in they don't need");
   for (const [, logo] of crew) assert.equal((await fetch(base + logo)).headers.get("content-type"), "image/svg+xml");
 });

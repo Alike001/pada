@@ -555,7 +555,7 @@ footer p + p { margin-top: .4rem; color: #c5caf3; }
 }
 @media (max-width: 63.99rem) {
   .leaf, .leaf-body.pic, .leaf-body.pic.wide, .leaf-body:has(.slip-letter) { grid-template-columns: minmax(0, 1fr); }
-  .leaf-date { display: grid; grid-template-columns: auto 1fr; column-gap: 1rem; text-align: left; border: 0; border-bottom: 2px dashed #b9bccf; padding: .8rem 1.2rem; }
+  .leaf-date { display: grid; grid-template-columns: auto 1fr; column-gap: 1rem; text-align: left; border: 0; border-bottom: 1px solid #e3e5f0; padding: .8rem 1.2rem; }
   .leaf-number { grid-row: 1 / 4; font-size: 6.4rem; }
   .leaf-month { align-self: end; }
   .leaf-body.pic { padding: 0; gap: 0; }
@@ -652,4 +652,20 @@ footer p + p { margin-top: .4rem; color: #c5caf3; }
   .pinned .leaf-body:not(.pic) { padding-block: .8rem; }
   .pinned .slip-letter { font-size: .84rem; max-height: 100%; }
   .pinned .road { margin-top: .6rem; }
+}
+/* On a phone the first screen shows the problem and the product together. */
+@media (max-width: 56rem) {
+  .pitch { display: contents; }
+  .opening { gap: 0; }
+  .opening h1 { font-size: min(11.2vw, 5.4rem); }
+  .opening h1 span { white-space: nowrap; }
+  .hero .opening .lead { font-size: 1.12rem; line-height: 1.4; margin: .7rem 0 .9rem; }
+  .opening .actions { gap: .6rem; margin: 0; }
+  .opening .actions .button { padding: .75rem .8rem; font-size: .97rem; }
+  .opening .caption { border: 0; margin: .9rem 0 0; padding: 0; }
+  .opening .caption .verdict { font-size: 1.02rem; }
+  .opening .beside { margin-top: .9rem; }
+  .opening .phone { margin-bottom: 0; }
+  .opening > .pitch > .fine { order: 2; margin: 1.2rem 0 1.4rem; }
+  .leaf .slip-letter { max-height: none; }
 }
