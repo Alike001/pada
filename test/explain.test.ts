@@ -57,6 +57,11 @@ test("India: the Ombudsman step says how long it stays open, and is honest once 
   assert.match(answer(c, "2027-01-30").because, /until Thursday 29 April/);
   assert.match(answer(c, "2027-05-10").because, /may be too late.*14448/);
 });
+test("a finished case ends on the day the money came back, however late you look", () => {
+  const c = { country: "NG", sentOn: "2026-12-24", complainedOn: "2026-12-24", refundedOn: "2026-12-29" } as const;
+  const days = countedDays(c, "2027-02-01");
+  assert.deepEqual(days.map((s) => s.note), ["You complained", "Public holiday", "Weekend", "Weekend", "Public holiday", "The money came back"]);
+});
 test("only today says what to do; earlier days say what they were", () => {
   const india = countedDays({ country: "IN", sentOn: "2026-12-25" }, "2026-12-28").map((s) => s.note);
   assert.deepEqual(india, ["Transfer failed", "Bank's day to reverse it", "₹100 more owed", "Complain now"]);

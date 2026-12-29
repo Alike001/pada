@@ -34,7 +34,7 @@ export function decide(c: Case, today: Day): Decision {
 }
 
 function nigeria(c: Case, today: Day): Decision {
-  if (!c.complainedOn) return { action: "complain", rule: "ng-3-working-days", certain: true };
+  if (!c.complainedOn) return { action: "complain", rule: "ng-24-hours", certain: true };
 
   const { holidays, announcedUntil } = NIGERIA;
   const pushOn = addWorkingDays(c.complainedOn, 4, holidays); // three for the bank, then ours

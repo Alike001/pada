@@ -61,7 +61,7 @@ function listenButton(r, facts = {}) {
   return button;
 }
 
-const SHORT = [[/^You complained/, "Told bank"], [/^Public holiday/, "Holiday"], [/^Weekend/, "Closed"], [/^Bank's day (\d)/, "Day $1"], [/^(?:Transfer|Payment) failed/, "Failed"], [/^You can follow up/, "Follow up"], [/^You could follow up/, "Follow up"], [/^Go to the (\w+)/, "$1"], [/^Complain now/, "Tell bank"], [/^₹100 more owed/, "+₹100"], [/^₹100 more if/, ""], [/^Waiting/, ""], [/^Bank's day to reverse it/, "Bank's day"], [/^Bank not told yet/, ""]];
+const SHORT = [[/^You complained/, "Told bank"], [/^The money came back/, "Back"], [/^Public holiday/, "Holiday"], [/^Weekend/, "Closed"], [/^Bank's day (\d)/, "Day $1"], [/^(?:Transfer|Payment) failed/, "Failed"], [/^You can follow up/, "Follow up"], [/^You could follow up/, "Follow up"], [/^Go to the (\w+)/, "$1"], [/^Complain now/, "Tell bank"], [/^₹100 more owed/, "+₹100"], [/^₹100 more if/, ""], [/^Waiting/, ""], [/^Bank's day to reverse it/, "Bank's day"], [/^Bank not told yet/, ""]];
 const brief = (note) => { for (const [from, to] of SHORT) if (from.test(note)) return note.replace(new RegExp(from.source + ".*"), to); return note; };
 
 /** A month calendar of the case. Tap a day to see what it was, and the bus goes there. */
@@ -118,7 +118,7 @@ export function renderResult(box, r, facts, scene) {
   banner.append(el("p", { textContent: r.because }), listenButton(r, facts));
   const parts = [banner];
   if (r.message) parts.push(el("section", {}, el("h2", { textContent: r.message.to ? `Your message to ${r.message.to}` : "Your message to your bank" }), ...letter(r.message)));
-  if (r.days.length && r.action !== "done") {
+  if (r.days.length) {
     const section = el("section", {}, dayGrid(r, scene));
     if (r.dateMayMove) section.append(el("p", { className: "fine", textContent: "The date could move if a new public holiday is announced." }));
     if (r.nextDate && !r.message) section.append(el("p", { className: "actions" }, calendarLink(r.nextDate)));

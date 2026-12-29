@@ -29,7 +29,7 @@ export function draft(c: Case & { amount?: number }, d: Decision): Message | nul
         reference,
         c.country === "IN"
           ? `${rbi} Please reverse the money, add any compensation due, and send me a complaint number.`
-          : "Please reverse the money, and send me a complaint number and the date it will be completed.",
+          : "The CBN's Regulation on Instant EFT (2018), section 11, sets 24 hours for reversing a failed transfer. Please reverse the money, and send me a complaint number and the date it will be completed.",
       );
     case "push":
       return write(
@@ -37,7 +37,7 @@ export function draft(c: Case & { amount?: number }, d: Decision): Message | nul
         `Follow-up: ${what}`,
         `${happened} I reported this on ${reported}.`,
         reference,
-        "Three working days have now passed. The CBN's Regulation on Instant EFT (2018), section 10.1.2, says these disputes should be resolved within 3 working days.",
+        "Three working days have now passed. The CBN's Regulation on Instant EFT (2018), section 10.1.2, says these disputes should be resolved within 3 working days, and section 11 sets 24 hours for reversing a failed transfer.",
         "Please reverse the money, or tell me what is holding it up and the date it will be completed.",
       );
     case "escalate":

@@ -46,7 +46,7 @@ function show(c) {
   $("todo-text").textContent = `Open the email we sent to ${c.email} and tap the link, so Pada can tell you when it's time. Check spam too. If you don't, this case is forgotten in 2 days.`;
   countdown();
   $("scene").hidden = !c.days.length;
-  if (c.days.length) drawBridge($("scene"), c.days, c.today, c.country);
+  if (c.days.length) drawBridge($("scene"), c.days, c.refundedOn ?? c.today, c.country);
   if (back) {
     const sent = [c.complainedOn, c.pushedOn, c.escalatedOn].filter(Boolean).length;
     const took = daysBetween(c.sentOn, c.refundedOn);

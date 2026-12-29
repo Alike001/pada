@@ -30,15 +30,27 @@ test("anyone can watch one real check: every official page, then the decision, a
   assert.equal(end.today, "2026-12-28");
   assert.equal(end.maySendToday, false);
   assert.equal(end.nextDate, "2027-01-04");
+  assert.equal(end.back, undefined, "not back yet on 28 December");
   assert.equal(sent.length, 0);
   assert.equal(store.diary().length, 0, "the diary is only for real mornings");
+});
+test("after the real money came back, the check says so and still shows what it would have decided", async () => {
+  clock = new Date("2026-12-29T15:00:00Z");
+  const end = (await wake()).at(-1);
+  assert.equal(end.back, "2026-12-29");
+  assert.equal(end.maySendToday, false);
+  assert.match(end.because, /day 1 of the bank's 3 working days/);
+  clock = new Date("2027-01-04T09:00:00Z");
+  const later = (await wake()).at(-1);
+  assert.equal(later.maySendToday, false, "nothing is ever sent about money that is back");
+  assert.match(later.because, /3 working days have passed/);
 });
 test("many visitors share one check, so the official sites are never flooded", async () => {
   const before = opened;
   const [a, b] = await Promise.all([wake(), wake()]);
   assert.deepEqual(a, b);
   assert.equal(opened, before);
-  clock = new Date("2026-12-28T09:06:00Z");
+  clock = new Date("2027-01-04T09:06:00Z");
   await Promise.all([wake(), wake()]);
   assert.equal(opened, before + SOURCES.length);
 });

@@ -2,6 +2,12 @@ import type { Day } from "./calendar.ts";
 
 /** Every limit Pada relies on, with the official page it was read from. */
 export const RULES = {
+  "ng-24-hours": {
+    says: "A failed transfer should be reversed within 24 hours. If it isn't and a customer complains, the CBN can fine the bank ₦10,000.",
+    source: "CBN Regulation on Instant EFT (2018), 11.0",
+    url: "https://www.cbn.gov.ng/out/2018/bpsd/regulation%20on%20instant%20payment.pdf",
+    checkedOn: "2026-12-29",
+  },
   "ng-3-working-days": {
     says: "Instant transfer disputes should be resolved within 3 working days.",
     source: "CBN Regulation on Instant EFT (2018), 10.1.2",

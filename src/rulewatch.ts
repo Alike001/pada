@@ -8,7 +8,7 @@ export type Get = (url: string) => Promise<Uint8Array>;
 
 /** The exact official words each rule rests on. A PDF is compared whole. */
 export const SOURCES: Source[] = [
-  { url: RULES["ng-3-working-days"].url, rules: ["ng-3-working-days"], sha256: "91facc19fb31259fa070a01fdc5c741aacd009f898e399f10862c03df871b364" },
+  { url: RULES["ng-3-working-days"].url, rules: ["ng-24-hours", "ng-3-working-days"], sha256: "91facc19fb31259fa070a01fdc5c741aacd009f898e399f10862c03df871b364" },
   { url: RULES["ng-2-weeks"].url, rules: ["ng-2-weeks"], sentences: ["resolve the complaint within 2 weeks"] },
   {
     url: RULES["in-next-day"].url,

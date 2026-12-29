@@ -649,6 +649,7 @@ footer p + p { margin-top: .4rem; color: #c5caf3; }
   .pinned .leaf-number { font-size: 8.5rem; }
   .pinned .tell p { font-size: 1.02rem; margin-top: .6rem; line-height: 1.45; }
   .pinned .tell .fine { font-size: .92rem; }
+  .pinned .bubbles { gap: .35rem; margin-top: .5rem; }
   .pinned .bubbles button { padding: .35rem .8rem; font-size: 1rem; }
   .pinned .tell .means { min-height: 4.4em; }
   .pinned .leaf-body:not(.pic) { padding-block: .8rem; }

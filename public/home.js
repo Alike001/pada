@@ -1,4 +1,4 @@
-import { ahead, todayIn } from "/rules/check.ts";
+import { ahead } from "/rules/check.ts";
 import { answer, longDate, play, weekday } from "/rules/explain.ts";
 import { explainReply, readReply } from "/rules/reply.ts";
 import "/days.js";
@@ -199,7 +199,7 @@ $("panic").addEventListener("click", () => {
 const bubbles = [...$("bubbles").children];
 function readBubble(chosen) {
   bubbles.forEach((b, i) => { b.setAttribute("aria-pressed", b === chosen); $("faces").children[i].hidden = b !== chosen; });
-  $("means").textContent = explainReply(readReply(chosen.textContent, 5000), REAL, todayIn("NG", new Date()));
+  $("means").textContent = explainReply(readReply(chosen.textContent, 5000), REAL, "2026-12-28");
 }
 bubbles.forEach((b) => b.addEventListener("click", () => readBubble(b)));
 readBubble(bubbles[0]);
@@ -210,5 +210,5 @@ fitBridge($("scene"), frames, frames[0].day, () => at);
 fetch("/api/diary").then((r) => r.json()).then(({ sources }) => {
   if (!sources.length) return;
   const day = longDate(sources.map((s) => s.day).sort()[0]).slice(0, -5);
-  if (sources.every((s) => s.state === "same" || s.confirmedOn)) $("checked").textContent = `Last read on ${day}: same words. If a page changes, Pada holds its reminders until a person has read it.`;
+  if (sources.every((s) => s.state === "same" || s.confirmedOn)) $("checked").textContent = `Pada still reads the rules again each morning. Last read on ${day}: same words.`;
 }).catch(() => {}); // the sentence already there is still true

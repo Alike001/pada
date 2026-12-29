@@ -9,8 +9,8 @@ No sign-in is needed for any of this.
 | Time | Do this | You will see |
 |---|---|---|
 | 0:00 | Open [the home page](https://pada-cairh.sprites.app) and press **Try it** | ₦5,000 leaves a pretend bank account and never arrives |
-| 0:15 | Drag the yellow bus along the bridge | Each day the bank has, and the holidays that don't count |
-| 0:25 | Press [**Check now**](https://pada-cairh.sprites.app/live#now) | The real Sprite opens four official pages, checks the rules are still there, and decides about the maker's real ₦5,000 |
+| 0:15 | Drag the yellow bus along the bridge | What Pada would do each day if the money stayed away, and the holidays that don't count |
+| 0:25 | Press [**Check now**](https://pada-cairh.sprites.app/live#now) | The real Sprite opens four official pages, checks the rules are still there, and shows what they decide for the maker's ₦5,000 |
 | 0:40 | Read [the diary](https://pada-cairh.sprites.app/live#diary) | What Pada did on its own at 8:00 each morning, and why |
 | 0:50 | Press **Try a made-up case** on [the proof page](https://pada-cairh.sprites.app/proof) | Your browser and our server work out the same answer |
 
@@ -41,8 +41,8 @@ No sign-in is needed for any of this.
 
 ## What is real, and what is not
 
-- **Real:** the ₦5,000 case, the diary, the live check, the emails, the official pages.
+- **Real:** the ₦5,000 case, which ended on 29 December when the bank returned the money on its first working day. Pada had said “wait”, and sent nothing. Also real: the diary, the live check, the emails, the official pages.
 - **Pretend, and labelled:** the bank app on the home page and the made-up call you can lock.
-- **Not proven yet:** that a bank pays faster. The real case can first be followed up on 4 January 2027.
+- **Not proven:** that Pada makes a bank pay faster. The bank returned the ₦5,000 by itself. Pada's follow-up day was never needed.
 
 Run the tests with `npm test`. There is nothing to install.

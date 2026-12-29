@@ -7,6 +7,9 @@ export type ReplyKind = "credit" | "says-back" | "promised" | "working" | "arriv
 
 const MONEY = String.raw`(?:NGN|INR|Rs\.?|₦|₹|N)\s*([\d,]+(?:\.\d+)?)`;
 const ALERT = new RegExp(String.raw`\bcredit(?:\s*(?:alert|amount|amt))?\s*[:\-]\s*${MONEY}`, "i");
+/** Alerts laid out as a form: "Account Credited", then "Transaction Amount : NGN5,000.00". */
+const CREDIT_FORM = /^\s*(?:account\s+credited|credit\s+(?:alert|notification))\b|\btransaction\s+type\s*[:\-]\s*cr(?:edit)?\b/im;
+const FORM_AMOUNT = new RegExp(String.raw`\bamount\s*[:\-]\s*${MONEY}`, "i");
 const CREDITED = [new RegExp(String.raw`\bcredited\s+(?:with|by|for)\s+${MONEY}`, "i"), new RegExp(String.raw`${MONEY}[^.!?\n]{0,30}\bcredited\b`, "i")];
 const RETURNED = String.raw`(?:revers|refund|credit|resolv)`;
 const PROMISE = new RegExp(String.raw`\b(?:will|shall)\s+(?:now\s+)?be\s+(?:\w+ly\s+)?(?:reversed|refunded|credited)\b`, "i");
@@ -27,8 +30,9 @@ const ownWords = (text: string) =>
 export function readReply(text: string, amount?: number): ReplyKind {
   const words = ownWords(text);
   const matches = (found: RegExpMatchArray | null) =>
-    found !== null && (amount === undefined ? /revers|refund/i.test(words) : Number(found[1]!.replaceAll(",", "")) === amount);
+    found !== null && (amount === undefined ? /revers|refund|\brvsl\b/i.test(words) : Number(found[1]!.replaceAll(",", "")) === amount);
   if (matches(words.match(ALERT))) return "credit";
+  if (CREDIT_FORM.test(words) && FORM_AMOUNT.test(words)) return matches(words.match(FORM_AMOUNT)) ? "credit" : "other";
   if (words.split(/[!?\n]|\.(?!\d)/).some((s) => THERE.test(s) && !NOT_THERE.test(s))) return "arrived";
   if (words.split(/[.!?\n]/).some((s) => PROMISE.test(s) && !DOUBT.test(s))) return "promised";
   if (NOT_YET.test(words)) return "working";

@@ -31,6 +31,7 @@ function dayOff(c: Case, day: Day): string {
 function step(c: Case, day: Day, today: Day): Step {
   const { action } = decide(c, day);
   const canAct = action !== "wait" && action !== "done";
+  if (day === c.refundedOn) return { day, kind: "act", note: "The money came back" };
   if (day === c.complainedOn) return { day, kind: "event", note: "You complained" };
   if (canAct && day >= today) return { day, kind: "act", note: actNote(c, action) };
   if (day === c.sentOn) return { day, kind: "event", note: c.shop ? "Payment failed" : "Transfer failed" };
@@ -46,11 +47,11 @@ function step(c: Case, day: Day, today: Day): Step {
   return n ? { day, kind: "bank", note: `Bank's day ${n} of 3` } : { day, kind: "wait", note: "Waiting" };
 }
 
-/** Every day from the start of the count to the day Pada may next act. */
+/** Every day from the start of the count to the day Pada may next act, or the day the money came back. */
 export function countedDays(c: Case, today: Day): Step[] {
   const start = c.complainedOn ?? c.sentOn;
   const decision = decide(c, today);
-  const end = decision.until ?? today;
+  const end = c.refundedOn ?? decision.until ?? today;
   return Array.from({ length: daysBetween(start, end) + 1 }, (_, i) => step(c, addDays(start, i), today));
 }
 
@@ -80,7 +81,7 @@ export function answer(c: Case, today: Day): { title: string; because: string } 
     case "done":
       return { title: "Done", because: "The money is back. There is nothing left to send." };
     case "complain":
-      return { title: "Complain", because: late || "The bank's clock starts when you complain. Send one clear message today." };
+      return { title: "Complain", because: late || "A failed transfer should be reversed within 24 hours. The bank's 3 working days start when you complain, so send one clear message today." };
     case "push":
       return { title: "Follow up", because: "The bank's 3 working days have passed. Send one polite message today." };
     case "escalate":

@@ -1,4 +1,3 @@
-import { todayIn } from "/rules/check.ts";
 import { longDate } from "/rules/explain.ts";
 import { seal, toText } from "/rules/seal.ts";
 import { cover, notePages } from "/proofs.js";
@@ -7,7 +6,7 @@ import { $ } from "/result.js";
 // The same lock and the same paper a real case uses. Only the call is made up.
 const note = $("try-note");
 const link = toText(crypto.getRandomValues(new Uint8Array(32)));
-const today = todayIn("NG", new Date());
+const today = "2026-12-28"; // the day before the money came back
 const REAL = { country: "NG", sentOn: "2026-12-24", complainedOn: "2026-12-24", amount: 5000, today, heard: [] };
 const CALLS = "My record of calls, chats and visits";
 let turn = 0;

@@ -23,8 +23,10 @@ export const PAGES: Record<string, Page> = {
 
 const MENU = [["/live", "At work"], ["/proof", "Proof"], ["/questions", "Questions"]] as const;
 
-/** The maker's own case. The home page plays these two weeks. */
+/** The maker's own case. The home page plays these two weeks as if the money had stayed away. */
 export const REAL = { country: "NG", sentOn: "2026-12-24", complainedOn: "2026-12-24", amount: 5000 } as const;
+/** What really happened: it came back on the bank's first working day. */
+export const REAL_BACK = "2026-12-29";
 
 const plain = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
 

@@ -19,9 +19,11 @@ On Christmas Eve 2026, Pada's maker sent ₦5,000. The app said “failed”, bu
 
 So when is it fair to follow up? Almost nobody knows:
 
-- **The limit exists, but it is hidden.** The Central Bank of Nigeria (CBN) says these disputes should be resolved within 3 working days. That line is in section 10.1.2 of a PDF from 2018.
+- **The limits exist, but they are hidden.** The Central Bank of Nigeria (CBN) says a failed transfer should be reversed within 24 hours, and a dispute resolved within 3 working days. Those lines are in sections 11.0 and 10.1.2 of a PDF from 2018.
 - **Counting is harder than it looks.** Weekends and public holidays don't count. For that ₦5,000, 3 days became 7.
 - **Both mistakes cost you.** Ask too early and you are told to wait. Ask too late and weeks are gone.
+
+**How it ended:** the money came back on 29 December, the bank's first working day. Pada had said “wait” all along and sent nothing. The bank returned it, not Pada, but chasing over the holiday would have been chasing a closed door.
 
 It is not a small thing. The CBN received 23,129 complaints in 2025 and had ₦19.12 billion returned to customers ([Vanguard, quoting the CBN's 2025 report](https://www.vanguardngr.com/2026/07/bank-customers-complaints-rise-11-as-cbn-orders-n19bn-refunds/)). Those are complaints of every kind, not only failed transfers.
 
@@ -40,7 +42,7 @@ Chasing harder doesn't help. In [one published test](https://tech.yahoo.com/ai/c
 | | Nigeria | India, to a person | India, to a shop |
 |---|---|---|---|
 | Covers | Bank transfers | UPI and IMPS | UPI |
-| The bank has | 3 working days after you complain | Until the day after | 5 days |
+| The bank has | 24 hours to reverse it, then 3 working days after you complain | Until the day after | 5 days |
 | After that | Follow up, once | Complain. The rule adds ₹100 a day | Complain. The rule adds ₹100 a day |
 | Then | The CBN, after 2 weeks | The RBI Ombudsman, after 30 days | The RBI Ombudsman, after 30 days |
 

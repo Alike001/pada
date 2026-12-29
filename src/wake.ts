@@ -1,5 +1,5 @@
 import { check, todayIn } from "./check.ts";
-import { REAL } from "./pages.ts";
+import { REAL, REAL_BACK } from "./pages.ts";
 import { inspectOne, SOURCES, type Get } from "./rulewatch.ts";
 
 type Run = { at: number; lines: string[]; done: boolean; tell: Set<(line: string) => void>; end: Promise<void> };
@@ -19,8 +19,10 @@ export function waker(open: Get, now: () => Date) {
       say({ url, state, ms: Math.round(performance.now() - began) });
     })).then(() => {
       const { country, sentOn, complainedOn, amount } = REAL;
-      const { today, title, maySendToday, because, nextDate } = check({ country, debited: "yes", sent: sentOn, complained: complainedOn, amount: String(amount) }, todayIn(country, at));
-      say({ today, title, maySendToday, because, nextDate });
+      const would = check({ country, debited: "yes", sent: sentOn, complained: complainedOn, amount: String(amount) }, todayIn(country, at));
+      const { today, title, because, nextDate } = would;
+      const back = today >= REAL_BACK ? REAL_BACK : undefined; // `because` still says what the rules would decide without it
+      say({ today, title, maySendToday: !back && would.maySendToday, because, nextDate, back });
       r.done = true;
     });
     return r;

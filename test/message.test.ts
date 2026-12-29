@@ -39,6 +39,14 @@ test("the India letter goes to the RBI Ombudsman, never to the bank, with everyt
 test("nobody is made to say they attached a reply they never got", () => {
   assert.match(draft(told, decide(told, "2027-01-08"))!.body, /any reply from the bank/);
 });
+test("in Nigeria both messages to the bank name the CBN's 24 hours for a failed transfer", () => {
+  const first = { country: "NG", sentOn: "2026-12-24", amount: 5000 } as const;
+  for (const m of [draft(first, decide(first, "2026-12-24"))!, draft(told, decide(told, "2027-01-04"))!]) {
+    assert.match(m.body, /section 11/);
+    assert.match(m.body, /24 hours/);
+    assert.doesNotMatch(m.body, /fine|sanction|10,000/i, "a fact, never a threat");
+  }
+});
 test("never says the bank broke the law or that the payment was fraud", () => {
   for (const day of ["2027-01-04", "2027-01-08"]) assert.doesNotMatch(draft(told, decide(told, day))!.body, /illegal|law|fraud|stole/i);
 });

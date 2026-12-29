@@ -10,6 +10,7 @@ const SIGNS: Record<string, string> = {
   "You complained": "Told bank",
   "Complain now": "Complain",
   "You can follow up": "Follow up",
+  "The money came back": "Money back",
   "Go to the CBN": "CBN",
   "Go to the RBI": "RBI",
 };
