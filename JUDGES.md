@@ -45,4 +45,15 @@ No sign-in is needed for any of this.
 - **Pretend, and labelled:** the bank app on the home page and the made-up call you can lock.
 - **Not proven:** that Pada makes a bank pay faster. The bank returned the ₦5,000 by itself. Pada's follow-up day was never needed.
 
-Run the tests with `npm test`. There is nothing to install.
+## Test it on your own computer
+
+With Node 24 or later:
+
+```bash
+git clone https://github.com/Alike001/pada.git
+cd pada
+npm test
+npm run practice
+```
+
+Open http://localhost:8080. There is nothing to install and no key to ask for. Emails are printed in your terminal instead of being sent. The [README](README.md#test-it-on-your-own-computer) shows how to move the date forward and see the follow-up arrive.

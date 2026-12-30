@@ -10,10 +10,11 @@
 | Watch it read the official rules now, live | https://pada-cairh.sprites.app/live#now |
 | Test its answers against ours | https://pada-cairh.sprites.app/proof |
 | Judging? One minute is enough | [JUDGES.md](JUDGES.md) |
+| Test it on your own computer, no keys needed | [How to](#test-it-on-your-own-computer) |
 
 Pada is a personal agent that lives on a [Fly.io Sprite](https://fly.io/sprites/). It wakes every morning, looks at each case, and writes to you only on the day there is something to do. *Pada* is Yoruba for “come back”. Built for Fly.io Hack-mas 2026.
 
-**On this page:** [The problem](#the-problem) · [Why we built it](#why-we-built-it) · [The solution](#the-solution) · [How it works](#how-it-works) · [Why you can check it](#why-you-can-check-it) · [Why this needs a Sprite](#why-this-needs-a-sprite) · [What we tested](#what-we-tested) · [Limits](#limits)
+**On this page:** [The problem](#the-problem) · [Why we built it](#why-we-built-it) · [The solution](#the-solution) · [How it works](#how-it-works) · [Why you can check it](#why-you-can-check-it) · [Why this needs a Sprite](#why-this-needs-a-sprite) · [Test it yourself](#test-it-on-your-own-computer) · [What we tested](#what-we-tested) · [Limits](#limits)
 
 ## The problem
 
@@ -140,16 +141,60 @@ GET https://pada-cairh.sprites.app/api/check?country=NG&debited=yes&sent=2026-12
 
 Add `paid=shop` for a shop payment in India. The answer has `maySendToday`, `because`, `nextDate` and `rule`.
 
-## Run it
+## Test it on your own computer
 
-You need Node 24 or later. There is nothing to install.
+You need [Node](https://nodejs.org) 24 or later and Git. There is nothing to install, no account to make and no key to ask for.
 
 ```bash
+git clone https://github.com/Alike001/pada.git
+cd pada
 npm test
-node src/server.ts
+npm run practice
 ```
 
-Open http://localhost:8080. To publish to your own Sprite, connect AgentMail (and Box, for proof pictures) in Fly, put your inbox in `.env` as `PADA_INBOX=name@agentmail.to`, then run `./deploy.sh your-sprite`. Without an inbox, everything works except the emails. For the keeper’s desk, add `PADA_WORKOS=client_...` `PADA_KEEPERS=user_...` and `PADA_KEEPER_EMAIL=...`, and allow `https://your-site/keeper/back` in WorkOS.
+Then open http://localhost:8080. In practice mode Pada works as it does on the Sprite, but **its emails are printed in your terminal instead of being sent**.
+
+**See a whole case in about two minutes:**
+
+1. Press **Check my transfer**. Choose Nigeria, then “Yes, it's gone”. For both dates pick **24 December 2026**.
+2. Under the answer, type any made-up email, like `you@example.com`, and press **Start watching**.
+3. Look in the terminal. Pada's first email is there. Open its link, and the case says “Pada is watching”.
+4. Stop Pada with Ctrl+C. Open `practice.env`, write `PADA_TODAY=2027-01-04`, and save it. That is the day the bank's time is up.
+5. Run `npm run morning`. This is the job the Sprite runs at 8:00. The follow-up email appears in the terminal, with the message for the bank.
+6. Run it again. No second email appears, because Pada never sends the same reminder twice.
+7. Run `npm run practice` and open **My case** to see the case on that day.
+
+To start over, delete the `data/practice` folder and empty `PADA_TODAY`.
+
+| Works on your computer | Needs the Sprite |
+|---|---|
+| Every answer, date, calendar and message | Real emails, and reading replies people forward (AgentMail) |
+| The live check of the official pages, if you are online | Speaking instead of typing, and Pada's own voice (Deepgram). “Read it to me” uses your computer's voice |
+| A private case, locked notes and pictures, and the PDF | Keeping the locked pictures in Box. They stay on your computer |
+| The morning job, the diary, and the proof page | The alarm that wakes Pada at 8:00 |
+
+To try what needs the Sprite, use [the live site](https://pada-cairh.sprites.app).
+
+### Settings
+
+You need none of these to test Pada. The connectors keep their own keys on Fly, so there is no secret key here to share.
+
+| Name | What it does | Needed for |
+|---|---|---|
+| `PADA_PRACTICE` | `1` prints emails instead of sending them. Ignored if `PADA_INBOX` is set | Testing. Already set in `practice.env` |
+| `PADA_TODAY` | Pretends it is another day, like `2027-01-04`. Only works in practice mode | Testing |
+| `PORT` | The port to use. Without it, 8080 | Optional |
+| `PADA_DATA` | The folder for Pada's records. Without it, `data` | Optional |
+| `PADA_INBOX` | The AgentMail address, like `name@agentmail.to` | Emails, on a Sprite only |
+| `PADA_SITE` | The public address, used in email links. `deploy.sh` fills it in | A Sprite |
+| `PADA_WORKOS`, `PADA_KEEPERS` | The WorkOS client ID, and the user IDs who may confirm a changed rule | The keeper's desk |
+| `PADA_KEEPER_EMAIL` | Who hears when an official page changes | Optional |
+
+### Put it on your own Sprite
+
+Connect AgentMail, Box and Deepgram in Fly. Put `PADA_INBOX=name@agentmail.to` in a file called `.env`, then run `./deploy.sh your-sprite`. For the keeper's desk, add the WorkOS settings too, and allow `https://your-site/keeper/back` in WorkOS.
+
+## Where things are
 
 | Path | |
 |---|---|
@@ -168,7 +213,7 @@ Open http://localhost:8080. To publish to your own Sprite, connect AgentMail (an
 
 | Tested | How |
 |---|---|
-| Dates, messages, bank replies, locks, emails, voice, recovery | 203 automatic tests. Nothing is published unless they all pass |
+| Dates, messages, bank replies, locks, emails, voice, recovery | 206 automatic tests. Nothing is published unless they all pass |
 | A whole case from start to refund, for Nigeria and India | A real browser, made-up cases, and a clock moved forward week by week |
 | Speaking and listening | On the live Sprite: Deepgram said a sentence, then wrote it back with the complaint number right |
 | The tour in [JUDGES.md](JUDGES.md) | In a real browser on the live site, with no errors |

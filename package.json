@@ -5,5 +5,10 @@
   "license": "MIT",
   "type": "module",
   "engines": { "node": ">=24" },
-  "scripts": { "test": "node --test" }
+  "scripts": {
+    "test": "node --test",
+    "start": "node src/server.ts",
+    "practice": "node --env-file=practice.env src/server.ts",
+    "morning": "node --env-file=practice.env src/morning.ts"
+  }
 }

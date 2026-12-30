@@ -194,7 +194,7 @@ export function app({ now, store, send, site: home, address, inbox, vault, hear,
   const show = (key: string, c: Watched) => {
     const { id, email, ...facts } = c;
     const heard = store.events(key).map(({ day, what }) => ({ day, what, means: explainReply(what, c, todayIn(c.country, now())) }));
-    return { ...view(c, todayIn(c.country, now())), ...facts, email: hideEmail(email), notices: store.notices(key), proofs: store.proofs(key), notes: store.notes(key), canSpeak: Boolean(hear), heard, forwardTo: address, onHold: [...store.held()].some((rule) => rule.startsWith(c.country.toLowerCase())) };
+    return { ...view(c, todayIn(c.country, now())), ...facts, email: hideEmail(email), notices: store.notices(key), proofs: store.proofs(key), notes: store.notes(key), canSpeak: Boolean(hear), heard, forwardTo: inbox && address, onHold: [...store.held()].some((rule) => rule.startsWith(c.country.toLowerCase())) };
   };
 
   const findCase = (req: IncomingMessage) => {
@@ -423,5 +423,5 @@ if (import.meta.main) {
   const port = Number(process.env.PORT ?? 8080);
   const kit = live(true);
   if (kit.restored) tellRestored(kit).catch((error) => console.error("keeper not told:", error.name));
-  app({ now: () => new Date(), ...kit, catchUp: (now) => round(kit, now, true) }).listen(port, () => console.log(`Pada is listening on ${port}`));
+  app({ ...kit, catchUp: (now) => round(kit, now, true) }).listen(port, () => console.log(`Pada is listening on ${port}`));
 }
