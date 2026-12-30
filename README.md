@@ -2,7 +2,9 @@
 
 **Transfer failed. Money gone. The bank says wait.** Pada tells you how long to wait, when to follow up, and shows you the official rule behind it.
 
-![Pada's home page: a pretend bank app beside the words Transfer failed, Money gone, The bank says wait](docs/home.png)
+[![Watch the demo: a pretend bank app says Transfer failed while ₦5,000 leaves the account](docs/video.jpg)](https://youtu.be/o7As7eY-FpM)
+
+**[Watch the demo](https://youtu.be/o7As7eY-FpM)** (1 minute 54 seconds, with captions)
 
 | | |
 |---|---|

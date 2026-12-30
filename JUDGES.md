@@ -4,6 +4,8 @@
 
 **The answer:** an agent that counts the bank's official days, stays quiet until the right one, then hands you the message.
 
+**Prefer to watch?** [The demo video](https://youtu.be/o7As7eY-FpM) is 1 minute 54 seconds, with captions.
+
 No sign-in is needed for any of this.
 
 | Time | Do this | You will see |
