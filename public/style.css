@@ -640,7 +640,7 @@ footer p + p { margin-top: .4rem; color: #c5caf3; }
 .notes li { margin-top: .9rem; padding: .9rem 1.1rem; background: var(--wash); border-radius: .3rem; }
 .notes p { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: .2rem; }
 .notes .link { padding: .3rem 0 0; font-size: .95rem; }
-.button.recording { background: var(--red); color: #fff; box-shadow: none; }
+.button.recording, .button.quiet.recording:is(:hover, :focus-visible, :active) { background: var(--red); color: #fff; box-shadow: none; }
 .flow :is(.quiet-title, .fine, .hint) { color: var(--ink); }
 /* Short laptop screens: the same calendar, set a little tighter. */
 @media (max-height: 47rem) and (min-width: 64rem) {
