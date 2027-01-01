@@ -5,7 +5,7 @@ import type { Day } from "./calendar.ts";
 import type { Case, Decision } from "./decide.ts";
 import type { Proof } from "./proof.ts";
 import type { ReplyKind } from "./reply.ts";
-import type { RuleId } from "./rules.ts";
+import { RULES, type RuleId } from "./rules.ts";
 import type { Seen } from "./rulewatch.ts";
 
 export type Watched = Case & { id: string; email: string; amount?: number; confirmed: boolean };
@@ -52,6 +52,9 @@ const SCHEMA = `
   CREATE TABLE IF NOT EXISTS confirmed (url TEXT NOT NULL, mark TEXT NOT NULL, day TEXT NOT NULL, keeper TEXT NOT NULL, PRIMARY KEY (url, mark)) STRICT;
   CREATE TABLE IF NOT EXISTS warnings (what TEXT PRIMARY KEY, day TEXT NOT NULL) STRICT;
 `;
+
+/** The pages in use now. A page that moved leaves an old record behind, and that record decides nothing. */
+const OFFICIAL = new Set<string>(Object.values(RULES).map((rule) => rule.url));
 
 /** Pada's memory. The private link is the only key to a case, and only its hash is kept. */
 export function openStore(path: string) {
@@ -217,7 +220,7 @@ export function openStore(path: string) {
     /** `confirmedOn` is the day a keeper read this exact changed page. Who it was stays private. */
     sources(): { url: string; rules: RuleId[]; state: "same" | "changed"; day: Day; mark: string | null; confirmedOn: Day | null }[] {
       return db.prepare("SELECT s.*, c.day AS confirmedOn FROM sources s LEFT JOIN confirmed c ON c.url = s.url AND c.mark = s.mark ORDER BY s.url")
-        .all().map((row: any) => ({ ...row, rules: JSON.parse(row.rules) }));
+        .all().filter((row: any) => OFFICIAL.has(row.url)).map((row: any) => ({ ...row, rules: JSON.parse(row.rules) }));
     },
     /** Rules on a changed page that no keeper has confirmed. Pada sends nothing that rests on them. */
     held(): Set<RuleId> {

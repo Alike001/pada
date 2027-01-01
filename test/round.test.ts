@@ -77,3 +77,23 @@ test("a person can see on their case that a rule is on hold", async () => {
   assert.ok(outbox.length);
   server.close();
 });
+test("when an official page moves, the record of its old address no longer holds anything", () => {
+  const { store } = setup();
+  const moved = "https://www.rbi.org.in/scripts/FS_FAQs.aspx?Id=153";
+  store.noteSources([{ url: moved, rules: ["in-30-days"], state: "changed", mark: "a" }], "2027-01-01");
+  assert.equal(store.held().size, 0);
+  assert.ok(!store.sources().some((s) => s.url === moved));
+});
+test("the keeper hears once when a page has not been read for three days", async () => {
+  const { outbox, kit, turn } = setup();
+  turn(SOURCES[1]!.sentences!.join(" "));
+  await round(kit, at("2026-12-30T07:00:00Z"));
+  const down = { ...kit, open: async () => { throw new Error("offline"); } };
+  await round(down, at("2027-01-01T07:00:00Z"));
+  assert.equal(outbox.length, 0, "two days can be a site having a bad day");
+  await round(down, at("2027-01-02T07:00:00Z"));
+  await round(down, at("2027-01-03T07:00:00Z"));
+  assert.equal(outbox.length, 1);
+  assert.match(outbox[0]!.subject, /can't read/i);
+  assert.ok(outbox[0]!.text.includes(cbn));
+});

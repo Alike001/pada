@@ -12,7 +12,7 @@ No sign-in is needed for any of this.
 |---|---|---|
 | 0:00 | Open [the home page](https://pada-cairh.sprites.app) and press **Try it** | ₦5,000 leaves a pretend bank account and never arrives |
 | 0:15 | Drag the yellow bus along the bridge | What Pada would do each day if the money stayed away, and the holidays that don't count |
-| 0:25 | Press [**Check now**](https://pada-cairh.sprites.app/live#now) | The real Sprite tries four official pages, checks the rules are still there, says so if a site turns it away (the RBI's began to on 1 January), and shows what they decide for the maker's ₦5,000 |
+| 0:25 | Press [**Check now**](https://pada-cairh.sprites.app/live#now) | The real Sprite opens four official pages, checks the rules are still there, and shows what they decide for the maker's ₦5,000 |
 | 0:40 | Read [the diary](https://pada-cairh.sprites.app/live#diary) | What Pada did on its own at 8:00 each morning, and why |
 | 0:50 | Press **Try a made-up case** on [the proof page](https://pada-cairh.sprites.app/proof) | Your browser and our server work out the same answer |
 

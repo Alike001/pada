@@ -23,20 +23,20 @@ export const RULES = {
   "in-next-day": {
     says: "If the money didn't arrive, it should be reversed by the day after the transfer, with ₹100 for each day after that.",
     source: "RBI Digital Payments – Customer Protection Directions (2026), Table 1",
-    url: "https://www.rbi.org.in/scripts/NotificationUser.aspx?Id=13807&Mode=0",
-    checkedOn: "2026-12-28",
+    url: "https://www.rbi.org.in/notifications/reserve-bank-india-digital-payments-customer-protection-directions-2026-645397",
+    checkedOn: "2027-01-01",
   },
   "in-5-days": {
     says: "If you paid a shop by UPI and the shop got no confirmation, it should be reversed within 5 days, with ₹100 for each day after that.",
     source: "RBI Digital Payments – Customer Protection Directions (2026), Table 1",
-    url: "https://www.rbi.org.in/scripts/NotificationUser.aspx?Id=13807&Mode=0",
-    checkedOn: "2026-12-29",
+    url: "https://www.rbi.org.in/notifications/reserve-bank-india-digital-payments-customer-protection-directions-2026-645397",
+    checkedOn: "2027-01-01",
   },
   "in-30-days": {
     says: "Complain to your bank first. If it isn't solved in 30 days, you can go to the RBI Ombudsman, within 90 days after that.",
     source: "RBI, Integrated Ombudsman Scheme (2026), questions 9 and 17",
-    url: "https://www.rbi.org.in/scripts/FS_FAQs.aspx?Id=153",
-    checkedOn: "2026-12-29",
+    url: "https://www.rbi.org.in/faqs/reserve-bank-integrated-ombudsman-scheme-2026-153",
+    checkedOn: "2027-01-01",
   },
 } as const;
 

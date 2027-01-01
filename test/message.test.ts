@@ -27,7 +27,7 @@ test("the CBN letter has a place for everything the CBN asks for", () => {
   assert.match(body, /attached/);
 });
 test("the India letter goes to the RBI Ombudsman, never to the bank, with everything the RBI asks for", () => {
-  // https://www.rbi.org.in/scripts/FS_FAQs.aspx?Id=153, questions 9 and 18
+  // https://www.rbi.org.in/faqs/reserve-bank-integrated-ombudsman-scheme-2026-153, questions 9 and 18
   const c = { country: "IN", sentOn: "2026-12-28", complainedOn: "2026-12-30", amount: 125000 } as const;
   const m = draft(c, decide(c, "2027-01-30"))!;
   assert.equal(m.to, "crpc@rbi.org.in");

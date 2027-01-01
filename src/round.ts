@@ -1,4 +1,6 @@
+import { daysBetween } from "./calendar.ts";
 import { todayIn } from "./check.ts";
+import { longDate } from "./explain.ts";
 import { readMail, type Inbox } from "./mailbox.ts";
 import { tidyProof, type Vault } from "./proof.ts";
 import { download, inspect, type Get } from "./rulewatch.ts";
@@ -6,6 +8,8 @@ import type { Store } from "./store.ts";
 import { morning, type Send } from "./watch.ts";
 
 export type Kit = { store: Store; send: Send; site: string; inbox?: Inbox; vault?: Vault; open?: Get; keeperEmail?: string };
+
+const UNREAD_DAYS = 3;
 
 /** Everything Pada does each morning. `late` means the alarm failed and a visit started it instead. */
 export async function round(kit: Kit, now: Date, late = false): Promise<{ watching: number; sent: number; held: number }> {
@@ -48,6 +52,10 @@ async function warnKeeper({ store, send, site, keeperEmail }: Kit, day: string, 
     }
   };
   for (const s of store.sources()) {
+    if (daysBetween(s.day, day) >= UNREAD_DAYS) await warn(`unread ${s.url} ${s.day}`, "Pada can't read an official rule page", [
+      `Pada has not been able to read this page since ${longDate(s.day)}:`, s.url,
+      "Until it can, it relies on that reading. Open the page yourself. It may have moved, and then Pada's rulebook needs the new address.",
+    ]);
     if (s.state !== "changed" || s.confirmedOn) continue;
     await warn(`${s.url} ${s.mark}`, "Pada: an official rule page changed", [
       "Pada is holding every reminder that uses this page:", s.url,

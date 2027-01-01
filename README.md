@@ -106,7 +106,7 @@ It follows the rules of each country, not a fixed number of days:
 
 - **No AI decides when to act.** The only AI is Deepgram, which turns speech into words and words into speech. Fixed rules in [`src/decide.ts`](src/decide.ts) do. Each limit in [`src/rules.ts`](src/rules.ts) links to the official page it was read from.
 - **Your browser runs the same rule files as the server.** The proof page compares both answers.
-- **It watches its own rules.** Each morning it opens the official pages and checks that the words it relies on are still there. If a site doesn't answer, or turns the visit away, Pada keeps its last clear reading. The RBI site began doing that on 1 January 2027. If the words change, it holds its reminders until a named keeper signs in with WorkOS, reads that exact page and confirms it. If it changes again, it holds again. People with a case see that it is on hold, and the keeper gets one email. Pada stores no name, email or WorkOS key for them.
+- **It watches its own rules.** Each morning it opens the official pages and checks that the words it relies on are still there. If a site doesn't answer, or turns the visit away, Pada keeps its last clear reading. After three days of that, it tells the keeper once. If the words change, it holds its reminders until a named keeper signs in with WorkOS, reads that exact page and confirms it. If it changes again, it holds again. People with a case see that it is on hold, and the keeper gets one email. Pada stores no name, email or WorkOS key for them.
 - **Nobody can peek at your proof.** The browser locks each picture (AES-256-GCM) before it is sent. Box holds the locked file, Pada holds one half of the key, and the private link is the other half, which Pada never stores. Deleting a case destroys Pada's half, so the copy in Box can never be opened again. Pada keeps its own locked copy until a check on a later day proves Box has the same bytes.
 - **Emails are information, not instructions.** Pada reads mail only from the proven address on a case, matches it against fixed patterns, deletes it, and keeps only the result.
 - **Nothing is sent twice.** A reminder is recorded before it is sent. If the result is unclear, Pada does not try again, and tells you on your private page.
@@ -215,7 +215,7 @@ Connect AgentMail, Box and Deepgram in Fly. Put `PADA_INBOX=name@agentmail.to` i
 
 | Tested | How |
 |---|---|
-| Dates, messages, bank replies, locks, emails, voice, recovery | 208 automatic tests. Nothing is published unless they all pass |
+| Dates, messages, bank replies, locks, emails, voice, recovery | 210 automatic tests. Nothing is published unless they all pass |
 | A whole case from start to refund, for Nigeria and India | A real browser, made-up cases, and a clock moved forward week by week |
 | Speaking and listening | On the live Sprite: Deepgram said a sentence, then wrote it back with the complaint number right |
 | The tour in [JUDGES.md](JUDGES.md) | In a real browser on the live site, with no errors |
