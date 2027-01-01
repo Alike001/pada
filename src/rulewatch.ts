@@ -39,6 +39,9 @@ const plain = (page: Uint8Array) =>
 
 const print = (page: Uint8Array | string) => createHash("sha256").update(page).digest("hex");
 
+/** Some sites turn automatic visits away with a short notice and status 200. That says nothing about the rule. */
+const refused = (page: Uint8Array) => page.length < 5_000 && /request rejected[\s\S]*support id/i.test(plain(page));
+
 function read(source: Source, page: Uint8Array): Pick<Seen, "state" | "mark"> {
   const text = source.sha256 ? "" : plain(page);
   const mark = print(source.sha256 ? page : text);
@@ -50,7 +53,8 @@ function read(source: Source, page: Uint8Array): Pick<Seen, "state" | "mark"> {
 export async function inspectOne(source: Source, get: Get): Promise<Seen> {
   const { url, rules } = source;
   try {
-    return { url, rules, ...read(source, await get(url)) };
+    const page = await get(url);
+    return refused(page) ? { url, rules, state: "unreachable" } : { url, rules, ...read(source, page) };
   } catch {
     return { url, rules, state: "unreachable" };
   }

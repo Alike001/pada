@@ -57,6 +57,10 @@ test("if the alarm fails, the next visit does the morning's work once and tells 
   assert.match(outbox[0]!.subject, /missed its 8:00/i);
   await visit(); await settle();
   assert.equal(outbox.length, 1);
+  clock = at("2026-12-30T23:06:00Z");
+  await visit(); await settle();
+  assert.equal(store.diary()[0]!.day, "2026-12-30", "six minutes past midnight in Lagos is not a missed morning");
+  assert.equal(outbox.length, 1);
   server.close();
 });
 test("a person can see on their case that a rule is on hold", async () => {

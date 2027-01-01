@@ -75,7 +75,8 @@ const HEADERS = {
 
 /** Without an `address`, Pada has no mailbox and offers no email. */
 type App = { now: () => Date; store: Store; send: Send; site: string; address?: string; inbox?: Inbox; vault?: Vault; hear?: Hear; say?: Say; keepers?: Keepers; open?: Get; catchUp?: (now: Date) => Promise<unknown> };
-const ALARM_HAS_UNTIL = "07:30"; // UTC, half an hour after 8:00 in Lagos
+const ALARM_HAS_UNTIL = "08:30"; // in Lagos, where the alarm is set for 8:00
+const lagosTime = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", hour: "2-digit", minute: "2-digit" });
 const MAIL_EVERY_MS = 10_000;
 const MILESTONES: Milestone[] = ["complained", "pushed", "escalated", "refunded"];
 const MAX_BODY = 10_000;
@@ -164,7 +165,7 @@ export function app({ now, store, send, site: home, address, inbox, vault, hear,
   /** If the morning alarm failed, a visit does its work. A failed try waits ten minutes. */
   const noticeMissedMorning = () => {
     const at = now();
-    if (!catchUp || at.toISOString().slice(11, 16) < ALARM_HAS_UNTIL || at.getTime() - caughtUpAt < 600_000) return;
+    if (!catchUp || lagosTime.format(at) < ALARM_HAS_UNTIL || at.getTime() - caughtUpAt < 600_000) return;
     if (store.diary(1)[0]?.day === todayIn("NG", at)) return;
     caughtUpAt = at.getTime();
     catchUp(at).catch((error) => console.error("could not catch up:", error.name));

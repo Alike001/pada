@@ -24,7 +24,7 @@ fetch("/api/diary").then((r) => r.json()).then(({ mornings }) => {
 });
 
 const NAMES = Object.fromEntries(Object.values(RULES).map((r) => [r.url, r.source.replace(/,? (Table 1|10\.1\.2|11\.0|questions 9 and 17)$/, "")]));
-const SAW = { same: "Same words. The rule still stands.", changed: "The page changed. Reminders wait for a person.", unreachable: "The page is not answering. Pada keeps the last clear reading." };
+const SAW = { same: "Same words. The rule still stands.", changed: "The page changed. Reminders wait for a person.", unreachable: "Pada couldn’t read the page this time: the site didn’t answer, or turned the visit away. Pada keeps its last clear reading." };
 
 function step(line) {
   if (line.at) return el("li", {}, el("strong", { textContent: "Awake" }), el("span", { textContent: `Checked at ${new Date(line.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "Africa/Lagos" })}, Lagos time.` }));

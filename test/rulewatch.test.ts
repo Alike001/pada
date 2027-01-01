@@ -21,3 +21,12 @@ test("a page that is down is not called changed", async () => {
   const seen = await inspect(async () => { throw new Error("offline"); });
   assert.ok(seen.every((s) => s.state === "unreachable"));
 });
+const refusal = (id: number) => Buffer.from(`<html><head><title>Request Rejected</title></head><body>The requested URL was rejected. Please consult with your administrator.<br><br>Your support ID is: ${id}<br><br><a href='javascript:history.back();'>[Go Back]</a></body></html>`);
+test("a site that refuses the visit, but answers 200, is not called changed", async () => {
+  const seen = await inspect(async () => refusal(1128561306922155340));
+  for (const s of seen) assert.deepEqual([s.state, s.mark], ["unreachable", undefined], s.url);
+});
+test("a full page that lost its rule is still changed, even if it mentions a refusal", async () => {
+  const seen = await inspect(async () => Buffer.from(`<p>Request Rejected. Your support ID is: 1</p>${"<p>New directions for banks.</p>".repeat(400)}`));
+  assert.ok(seen.every((s) => s.state === "changed"));
+});
